@@ -1,0 +1,368 @@
+
+{
+  "id": "dynamic-001",
+  "title": "Why Your Savings Lose Value Over Time",
+  "version": "1.0.0",
+  "settings": {
+    "width": 720,
+    "height": 1280,
+    "fps": 30,
+    "background": {
+      "type": "grid",
+      "color": "#EDEEF1",
+      "gridColor": "#B8BEC8",
+      "gridSize": 40,
+      "opacity": 0.35
+    },
+    "captions": {
+      "enabled": true,
+      "bottom": 120,
+      "fontSize": 38,
+      "maxWords": 4
+    },
+    "audio": {
+      "narration": {
+        "enabled": true,
+        "volume": 1.0
+      },
+      "music": {
+        "enabled": true,
+        "src": "audio/music/test-ambient.mp3",
+        "volume": 0.12,
+        "duckingEnabled": true,
+        "duckingVolume": 0.05,
+        "fadeInSeconds": 1.5,
+        "fadeOutSeconds": 2,
+        "loop": true
+      },
+      "soundEffects": {
+        "enabled": true,
+        "volume": 0.25
+      }
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene-1",
+      "name": "Hook",
+      "durationInSeconds": 6,
+      "narration": "Did you know your money can lose purchasing power even when you don't spend it?",
+      "soundEffects": [
+        {
+          "id": "money-reveal",
+          "src": "audio/sfx/pop.wav",
+          "start": 20,
+          "volume": 0.3
+        }
+      ],
+      "elements": [
+        {
+          "id": "heading",
+          "type": "text",
+          "text": "YOUR MONEY CAN LOSE VALUE",
+          "position": { "x": 50, "y": 25 },
+          "fontSize": 65,
+          "animation": "scale"
+        },
+        {
+          "id": "money",
+          "type": "counter",
+          "to": 1000,
+          "prefix": "$",
+          "fontSize": 150,
+          "position": { "x": 50, "y": 48 },
+          "start": 20,
+          "duration": 60
+        },
+        {
+          "id": "subtitle",
+          "type": "text",
+          "text": "WITHOUT SPENDING IT.",
+          "fontSize": 42,
+          "position": { "x": 50, "y": 65 },
+          "start": 60
+        },
+        {
+          "id": "mascot",
+          "type": "mascot",
+          "pose": "thinking",
+          "size": 150,
+          "animation": "entrance",
+          "position": { "x": 22, "y": 82 },
+          "start": 80
+        }
+      ]
+    },
+    {
+      "id": "scene-2",
+      "name": "Introduce inflation",
+      "durationInSeconds": 10,
+      "narration": "Inflation means that prices generally increase over time. Imagine prices rise by five percent in one year.",
+      "soundEffects": [
+        {
+          "id": "percentage-reveal",
+          "src": "audio/sfx/pop.wav",
+          "start": 20,
+          "volume": 0.25
+        }
+      ],
+      "elements": [
+        {
+          "id": "heading",
+          "type": "text",
+          "text": "INFLATION",
+          "fontSize": 80,
+          "position": { "x": 50, "y": 20 },
+          "animation": "scale"
+        },
+        {
+          "id": "percentage",
+          "type": "counter",
+          "to": 5,
+          "suffix": "%",
+          "fontSize": 200,
+          "position": { "x": 50, "y": 43 },
+          "duration": 90,
+          "start": 20
+        },
+        {
+          "id": "line",
+          "type": "shape",
+          "shape": "line",
+          "width": 450,
+          "height": 5,
+          "color": "#C8103D",
+          "position": { "x": 50, "y": 55 },
+          "start": 50
+        },
+        {
+          "id": "explanation",
+          "type": "text",
+          "text": "IMAGINE PRICES RISE BY 5% IN ONE YEAR.",
+          "fontSize": 45,
+          "position": { "x": 50, "y": 67 },
+          "start": 70
+        }
+      ]
+    },
+    {
+      "id": "scene-3",
+      "name": "Price comparison",
+      "durationInSeconds": 12,
+      "narration": "A basket of goods that costs one hundred dollars today would cost one hundred and five dollars next year.",
+      "soundEffects": [
+        {
+          "id": "chart-reveal",
+          "src": "audio/sfx/whoosh.wav",
+          "start": 30,
+          "volume": 0.2
+        }
+      ],
+      "elements": [
+        {
+          "id": "heading",
+          "type": "text",
+          "text": "SAME GOODS. HIGHER PRICE.",
+          "fontSize": 55,
+          "position": { "x": 50, "y": 20 }
+        },
+        {
+          "id": "chart",
+          "type": "bar-chart",
+          "title": "COST OF THE SAME GOODS",
+          "position": { "x": 50, "y": 48 },
+          "width": 620,
+          "height": 460,
+          "prefix": "$",
+          "data": [
+            {
+              "label": "TODAY",
+              "value": 100,
+              "color": "#94A3B8"
+            },
+            {
+              "label": "NEXT YEAR",
+              "value": 105,
+              "color": "#C8103D"
+            }
+          ],
+          "start": 30,
+          "duration": 100
+        },
+        {
+          "id": "caption",
+          "type": "text",
+          "text": "YOU NEED MORE MONEY TO BUY THE SAME THING.",
+          "fontSize": 40,
+          "position": { "x": 50, "y": 78 },
+          "start": 120
+        }
+      ]
+    },
+    {
+      "id": "scene-4",
+      "name": "Purchasing power",
+      "durationInSeconds": 12,
+      "narration": "Your one thousand dollars would still be one thousand dollars. But its purchasing power would be equivalent to about nine hundred and fifty-two dollars today.",
+      "captions": {
+        "bottom": 100
+      },
+      "elements": [
+        {
+          "id": "heading",
+          "type": "text",
+          "text": "YOUR PURCHASING POWER",
+          "fontSize": 60,
+          "position": { "x": 50, "y": 20 }
+        },
+        {
+          "id": "counter",
+          "type": "counter",
+          "from": 1000,
+          "to": 952.38,
+          "prefix": "$",
+          "decimals": 2,
+          "fontSize": 115,
+          "position": { "x": 50, "y": 43 },
+          "start": 40,
+          "duration": 120
+        },
+        {
+          "id": "label",
+          "type": "text",
+          "text": "IN TODAY'S PURCHASING POWER",
+          "fontSize": 35,
+          "position": { "x": 50, "y": 55 },
+          "start": 70
+        },
+        {
+          "id": "mascot",
+          "type": "mascot",
+          "pose": "surprised",
+          "size": 160,
+          "animation": "entrance",
+          "position": { "x": 25, "y": 78 },
+          "start": 100
+        }
+      ]
+    },
+    {
+      "id": "scene-5",
+      "name": "Explain the calculation",
+      "durationInSeconds": 12,
+      "narration": "To calculate purchasing power, divide your original amount by one plus the inflation rate.",
+      "soundEffects": [
+        {
+          "id": "formula-reveal",
+          "src": "audio/sfx/click.wav",
+          "start": 30,
+          "volume": 0.25
+        },
+        {
+          "id": "answer-reveal",
+          "src": "audio/sfx/ding.wav",
+          "start": 180,
+          "volume": 0.3
+        }
+      ],
+      "elements": [
+        {
+          "id": "heading",
+          "type": "text",
+          "text": "THE MATH BEHIND IT",
+          "fontSize": 60,
+          "position": { "x": 50, "y": 20 }
+        },
+        {
+          "id": "panel",
+          "type": "shape",
+          "shape": "rectangle",
+          "width": 620,
+          "height": 300,
+          "borderRadius": 25,
+          "color": "#101827",
+          "position": { "x": 50, "y": 46 },
+          "zIndex": 1
+        },
+        {
+          "id": "formula",
+          "type": "text",
+          "text": "$1,000 ÷ 1.05",
+          "fontSize": 70,
+          "color": "#FFFFFF",
+          "position": { "x": 50, "y": 42 },
+          "zIndex": 2,
+          "start": 30
+        },
+        {
+          "id": "answer",
+          "type": "counter",
+          "to": 952.38,
+          "prefix": "$",
+          "decimals": 2,
+          "fontSize": 85,
+          "color": "#FBC32E",
+          "position": { "x": 50, "y": 51 },
+          "zIndex": 2,
+          "start": 90,
+          "duration": 90
+        },
+        {
+          "id": "mascot",
+          "type": "mascot",
+          "pose": "explaining",
+          "size": 160,
+          "position": { "x": 25, "y": 75 },
+          "animation": "entrance",
+          "start": 120
+        }
+      ]
+    },
+    {
+      "id": "scene-6",
+      "name": "Conclusion",
+      "durationInSeconds": 8,
+      "narration": "Remember, the amount of money you have and what that money can buy are two different things.",
+      "captions": {
+        "bottom": 100,
+        "fontSize": 36
+      },
+      "soundEffects": [
+        {
+          "id": "lightbulb",
+          "src": "audio/sfx/ding.wav",
+          "start": 30,
+          "volume": 0.25
+        }
+      ],
+      "elements": [
+        {
+          "id": "heading",
+          "type": "text",
+          "text": "MONEY IS NOT THE SAME AS PURCHASING POWER.",
+          "fontSize": 65,
+          "position": { "x": 50, "y": 35 },
+          "animation": "scale"
+        },
+        {
+          "id": "mascot",
+          "type": "mascot",
+          "pose": "eureka",
+          "size": 180,
+          "animation": "bounce",
+          "position": { "x": 50, "y": 65 },
+          "start": 30
+        },
+        {
+          "id": "branding",
+          "type": "text",
+          "text": "THE ANIMATED ANSWER",
+          "fontSize": 28,
+          "position": { "x": 50, "y": 85 },
+          "start": 60,
+          "animation": "fade"
+        }
+      ]
+    }
+  ]
+}

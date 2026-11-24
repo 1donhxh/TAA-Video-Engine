@@ -5,3 +5,16 @@ dist
 
 # Ignore the output video from Git but not videos you import into src/.
 out
+
+# Environment variables and API keys
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Generated narration
+public/audio/narration/

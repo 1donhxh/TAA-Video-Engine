@@ -1,0 +1,27 @@
+
+{
+  "id": "video-002",
+  "title": "How Far Away Is the Moon?",
+  "version": "1.0.0",
+  "template": "did-you-know",
+  "settings": {
+    "width": 720,
+    "height": 1280,
+    "fps": 30,
+    "durationInSeconds": 20,
+    "background": {
+      "type": "grid",
+      "color": "#EDEEF1",
+      "gridColor": "#B8BEC8",
+      "gridSize": 40,
+      "opacity": 0.35
+    }
+  },
+  "content": {
+    "title": "HOW FAR AWAY IS THE MOON?",
+    "statistic": 384400,
+    "fact": "KILOMETRES FROM EARTH ON AVERAGE",
+    "explanation": "Light takes approximately 1.28 seconds to travel from Earth to the Moon.",
+    "conclusion": "SPACE IS BIGGER THAN YOU THINK."
+  }
+}
