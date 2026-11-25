@@ -1,0 +1,25 @@
+# Local inputs, generated outputs, and duplicate trees
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+node_modules/
+.venv/
+__pycache__/
+/build/
+/studio/dist/
+/studio/.vite/
+/out/
+/logs/
+/projects/
+/public/audio/narration/
+/backup-studio-*/
+/graphify-out/
+*.mp4
+*.mov
+*.webm
+*.tmp
+*.log

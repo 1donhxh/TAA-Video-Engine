@@ -1,0 +1,411 @@
+# The Animated Answer Video Engine and TAA Studio development audit
+
+**Audit date:** 2026-11-25, Jamaica
+**Current development phase:** **8.13 — Production and Export, IN PROGRESS.** The exact checkpoint is **8.13.2.2**, local H.264 download verified on a silent project. Mixed-media export verification and production controls remain open. The latest committed checkpoint is **8.5**, at `254d126`.
+
+## Scope and methodology
+
+Reviewed the source and configuration inventory, README, local Git history and refs, tracked and untracked changes, frontend controls and state, rendering engine, Python providers and production modules, tests, and local media/output inventory. Dependencies, duplicate backups and generated output were treated as supporting inventory. Local credential contents were excluded. The remote-tracking refs describe this checkout and were not refreshed.
+
+**COMPLETE** means working implementation evidence supports the stated scope. **PARTIALLY IMPLEMENTED** means a usable subset exists. **IN PROGRESS** means the active phase has landed work and outstanding acceptance. **NOT STARTED** means no implementation evidence for that task, including UI-only controls. **DEFERRED** means outside the current local-first release scope. **BROKEN** means an existing path fails or an explicit stub prevents it from working.
+
+The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 and 8.6.3–8.6.4. Other child numbers are audit IDs for evidenced or proposed tasks. The repository has no authoritative historical specification for every fourth-level number. Percentages estimate usable scope and release confidence, with intentional local-first deferrals excluded from the local completion estimate.
+
+| Major phase | Status | Estimate | Assessment |
+| --- | --- | ---: | --- |
+| 1 Project Foundation | COMPLETE | 100% | Reproducible source and toolchain baseline |
+| 2 Brand and Design System | COMPLETE | 100% | Brand, grid, mascot and presentation defaults |
+| 3 Motion Graphics Components | COMPLETE | 100% | Original reusable components in place |
+| 4 Video Templates | COMPLETE | 100% | Three original compositions registered |
+| 5 Dynamic Video Engine | PARTIALLY IMPLEMENTED | 95% | Working rendering, with divergent Studio and CLI contracts |
+| 6 Audio and Synchronization | PARTIALLY IMPLEMENTED | 85% | Online narration and mixing exist, offline narration is a stub |
+| 7 Production Automation | PARTIALLY IMPLEMENTED | 92% | Tagged legacy CLI and passing tests, with Studio interoperability gaps |
+| 8 Visual Video Editor | IN PROGRESS | 78% | Local editing, autosave and MP4 confirmed, production hardening outstanding |
+
+## Hierarchical roadmap
+
+### Phase 1 — Project Foundation · COMPLETE
+
+- **1.1 Source and toolchain · COMPLETE**
+  - **1.1.1 Remotion bootstrap · COMPLETE**
+    - **1.1.1.1 Register engine entry point · COMPLETE** — src/index.ts and Root.tsx.
+    - **1.1.1.2 Define dependencies and setup · COMPLETE** — package manifest, lockfile, TypeScript configuration and Python requirements.
+  - **1.1.2 Git baseline and generated-file exclusions · COMPLETE** — initial commit 0d83859 and .gitignore.
+- **1.2 Setup documentation and environment template · COMPLETE** — README and .env.example.
+
+### Phase 2 — Brand and Design System · COMPLETE
+
+- **2.1 Brand and layout tokens · COMPLETE** — src/config/brand.ts and Studio CSS tokens.
+  - **2.1.1 Grid backgrounds and mascot identity · COMPLETE** — GridBackground and Mascot, with grid defaults in Studio.
+  - **2.1.2 Caption and audio defaults · COMPLETE** — src/config/captions.ts and audio.ts.
+
+### Phase 3 — Motion Graphics Components · COMPLETE
+
+- **3.1 Frame-based animations · COMPLETE** — fade, scale, slide and mascot helpers.
+- **3.2 Reusable visuals · COMPLETE**
+  - **3.2.1 Text and numeric visuals · COMPLETE** — AnimatedText and AnimatedCounter.
+  - **3.2.2 Cards and charts · COMPLETE** — CreditCard, ComparisonCard and AnimatedBarChart.
+  - **3.2.3 Mascot and showcase · COMPLETE** — Mascot and ComponentShowcase.
+
+### Phase 4 — Video Templates · COMPLETE
+
+- **4.1 Standalone templates · COMPLETE**
+  - **4.1.1 Financial Explainer · COMPLETE** — registered in Root.
+  - **4.1.2 Comparison Explainer · COMPLETE** — registered in Root.
+  - **4.1.3 Did You Know · COMPLETE** — registered in Root.
+- **4.2 Editable templates in Studio · NOT STARTED** — original standalone templates exist. Studio currently starts from a blank project or imported configuration. Outside the original Phase 4 scope.
+
+### Phase 5 — Dynamic Video Engine · PARTIALLY IMPLEMENTED
+
+- **5.1 Config-driven scene and element rendering · COMPLETE**
+  - **5.1.1 Types, timeline and composition metadata · COMPLETE** — scene types, calculateTimeline and calculateMetadata.
+  - **5.1.2 Shared scene and element rendering · COMPLETE** — DynamicVideo, SceneRenderer and ElementRenderer.
+- **5.2 Timing and validation interoperability · PARTIALLY IMPLEMENTED**
+  - **5.2.1 Production timing optimization · COMPLETE** — optimizeTiming and calculateMetadata.
+  - **5.2.2 Studio preview-to-render scene timing · COMPLETE** for verified silent export — preserveSceneTiming and browser acceptance.
+  - **5.2.3 Shared import/production validation contract · PARTIALLY IMPLEMENTED** — TypeScript and Python paths disagree on embedded media.
+
+### Phase 6 — Audio and Synchronization · PARTIALLY IMPLEMENTED
+
+- **6.1 Narration providers · PARTIALLY IMPLEMENTED**
+  - **6.1.1 ElevenLabs generation, cache and manifest · COMPLETE** at engine implementation level. Live provider calls were outside this audit.
+  - **6.1.2 Offline Piper provider · BROKEN** — validate_configuration returns false and generate raises NotImplementedError.
+  - **6.1.3 Studio TTS and manifest connection · NOT STARTED** — Studio has a separate recorded-narration workflow.
+- **6.2 Alignment and mixing · COMPLETE**
+  - **6.2.1 Generated caption timing · COMPLETE** — SceneCaptions, captionUtils and manifest validation.
+  - **6.2.2 Music, ducking and SFX · COMPLETE** — shared Remotion audio components.
+- **6.3 Loudness normalization and clipping checks · NOT STARTED** — distinct from existing media integrity checks.
+
+### Phase 7 — Production Automation · PARTIALLY IMPLEMENTED
+
+- **7.1 Production CLI setup · COMPLETE** — documented Node, Python and FFmpeg prerequisites.
+- **7.2 Narration generation and cache integration · COMPLETE** — CLI generation/reuse path.
+- **7.3 Validation and automated tests · COMPLETE** for legacy inputs.
+  - **7.3.1 Configuration and property validation · COMPLETE** — validator and property_validator.
+  - **7.3.2 Asset and manifest validation · COMPLETE** — asset_validator and manifest_validator.
+  - **7.3.3 Negative-path and regression tests · COMPLETE** — Python test modules.
+- **7.4 Project management · COMPLETE** — project directories, state, props and render history in project_manager.
+- **7.5 Automated rendering and failure handling · COMPLETE** for existing CLI scope — renderer and mocked renderer regressions.
+- **7.6 Automated quality control · COMPLETE** for existing checks — FFprobe, FFmpeg integrity and quality standards.
+- **7.7 Resolution-independent export profiles · COMPLETE** — draft, production and premium with tests.
+- **7.8 Single-command production · COMPLETE** for legacy inputs — produce_video.py orchestrates validation, narration, render and quality checks. Tagged v1.0.0.
+- **7.9 Studio production interoperability · PARTIALLY IMPLEMENTED**
+  - **7.9.1 Route embedded Studio images/music through Python · BROKEN** — asset validator expects public-relative files.
+  - **7.9.2 Surface Python profiles and quality reports in Studio · NOT STARTED** — Studio invokes Remotion directly.
+  - **7.9.3 Hosted job queue and publication · DEFERRED** — local delivery is the current scope.
+
+### Phase 8 — Visual Video Editor · IN PROGRESS
+
+#### 8.1 Architecture and Setup · COMPLETE · 100%
+
+- **8.1.1 React, Vite and TypeScript setup · COMPLETE** — Studio scripts, isolated TS config and shared aliases.
+- **8.1.2 Zustand application state · COMPLETE** — project, scene and playback stores.
+- **8.1.3 Shared engine integration · COMPLETE** — Studio imports the original DynamicVideo renderer.
+
+#### 8.2 Main Interface and Layout · PARTIALLY IMPLEMENTED · 90%
+
+- **8.2.1 Editor workspace and common controls · COMPLETE** — toolbar, left panes, preview, inspector and timeline.
+- **8.2.2 Dark appearance and responsive layout · COMPLETE** — shared style tokens and responsive CSS.
+- **8.2.3 Undo, Redo and Project Settings · NOT STARTED** — disabled toolbar controls only.
+
+#### 8.3 Project Dashboard · COMPLETE · 100%
+
+- **8.3.1 Create blank projects and open editor · COMPLETE** — creation dialog and project-card navigation.
+- **8.3.2 Import config JSON · COMPLETE** for current input limits — schema validation and new Studio IDs.
+- **8.3.3 Search, sort and grid/list · COMPLETE** — filters and selectors.
+- **8.3.4 Rename, duplicate and delete · COMPLETE** — dashboard dialogs and store actions.
+
+#### 8.4 Scene Management · PARTIALLY IMPLEMENTED · 95%
+
+- **8.4.1 Scene Store and Data Model · COMPLETE** — sceneStore and shared scene types.
+- **8.4.2 Add New Scenes · COMPLETE** — sidebar action and timeline update.
+- **8.4.3 Duplicate Scenes · COMPLETE** — scene clone utility and independent IDs.
+- **8.4.4 Delete Scenes · COMPLETE** — confirmation and minimum scene guard.
+- **8.4.5 Reorder Scenes · COMPLETE** — sidebar actions and drag.
+- **8.4.6 Scene Selection Management · COMPLETE** — preview, sidebar and timeline synchronization.
+- **8.4.7 Scene Duration and Timing · PARTIALLY IMPLEMENTED** — editable duration, mode and budget. Studio does not apply engine automatic timing to the active editor timeline.
+- **8.4.8 Scene Background Configuration · COMPLETE** — local override, grid and solid.
+- **8.4.9 Scene Sidebar Improvements · COMPLETE** — contextual actions, timing and media counts.
+- **8.4.10 Regression Testing and Git Commit · PARTIALLY IMPLEMENTED** — commit 1547903 exists. Repeatable browser regression coverage remains open.
+
+#### 8.5 Live Remotion Preview · COMPLETE · 100%
+
+- **8.5.1 Player integration · COMPLETE** — LivePreview renders the active config.
+- **8.5.2 Playback store and controller · COMPLETE** — authoritative current frame and transport actions.
+- **8.5.3 Preview workspace · COMPLETE** — scaled canvas and fullscreen.
+- **8.5.4 Playback transport · COMPLETE** — play, pause, frame stepping, restart, speed, loop and volume.
+- **8.5.5 Scene and playback synchronization · COMPLETE** — selected scene follows the playhead.
+- **8.5.6 Interactive timeline seeking and follow · COMPLETE** — pointer/keyboard ruler and playhead tracking.
+- **8.5.7 Performance baseline · COMPLETE** for committed scope — memoized player and narrow subscriptions. Benchmarking belongs to 8.14.
+
+#### 8.6 Visual Element Library · PARTIALLY IMPLEMENTED · 75%
+
+- **8.6.1 Element model and registry · COMPLETE** for current types.
+  - **8.6.1.1 Categories and keyword metadata · COMPLETE** — 34 cards, six categories, nine available.
+  - **8.6.1.2 Available/planned states · COMPLETE** — planned cards display Coming Soon and cannot be inserted.
+- **8.6.2 Factory and insertion model · COMPLETE** for available types.
+  - **8.6.2.1 Renderer-backed defaults · COMPLETE** — text, rectangle, circle, line, credit card, counter, bar chart, image and mascot.
+  - **8.6.2.2 Identity, position and layer order · COMPLETE** — ID and z-index handling, scene limits and immutable state updates.
+- **8.6.3 Element Library Interface · COMPLETE** for present catalog.
+  - **8.6.3.1 Sidebar switcher and catalog cards · COMPLETE** — ElementLibraryPanel and editor layout.
+  - **8.6.3.2 Search, category and availability filters · COMPLETE** — registry and search smoke checks.
+  - **8.6.3.3 Click and canvas-drop insertion · COMPLETE** — event wiring and normalized preview coordinates. User confirmed insertion. A complete drop matrix remains a QA task.
+  - **8.6.3.4 Raster import · COMPLETE** for PNG, JPEG and WebP — decoder, size check and embedded source.
+- **8.6.4 Element Management · COMPLETE** for available controls.
+  - **8.6.4.1 Selection and layer list · COMPLETE** — user verified Layers in Studio.
+  - **8.6.4.2 Rename, duplicate, remove, copy and paste · COMPLETE** — working layer actions and editor-session clipboard.
+  - **8.6.4.3 Reorder, lock and hide · COMPLETE** — editor mutation guards and shared render filtering.
+- **8.6.5 Expanded catalog and reusable media · NOT STARTED**
+  - **8.6.5.1 Arrow and technology props · NOT STARTED** — planned cards lack factories and renderers.
+  - **8.6.5.2 SVG, video and reusable project asset bin · NOT STARTED** — direct raster insertion exists.
+  - **8.6.5.3 Remaining finance, data and branding props · NOT STARTED** — registry cards only.
+
+#### 8.7 Canvas Editing · COMPLETE · 100% of documented controls
+
+- **8.7.1 Pointer and keyboard placement · COMPLETE**
+  - **8.7.1.1 Canvas selection, drag and pixel nudging · COMPLETE** — user confirmed movement.
+  - **8.7.1.2 Multi-select and group movement · COMPLETE** — shared boundary clamps preserve spacing, confirmed in Studio.
+- **8.7.2 Transforms and canvas view · COMPLETE**
+  - **8.7.2.1 Resize and rotation · COMPLETE** — editor handles connected to renderer transforms, user verified.
+  - **8.7.2.2 Zoom and scroll pan · COMPLETE** — viewport controls and responsive coordinates.
+- **8.7.3 Center guides, grid snap and shortcuts · COMPLETE** — centerlines, Shift grid snap, Escape/Delete and duplicate. Object-to-object guides remain an enhancement.
+
+#### 8.8 Element Properties Inspector · PARTIALLY IMPLEMENTED · 85%
+
+- **8.8.1 Shared position, scale, rotation, timing and layer fields · COMPLETE** — ElementInspector.
+- **8.8.2 Type-specific property controls · COMPLETE** for available elements — fixture checks covered nine variants.
+- **8.8.3 Broader controls and browser regression · PARTIALLY IMPLEMENTED** — single-selection editing exists. Multi-layer editing, additional properties and interactive checks remain.
+
+#### 8.9 Interactive Timeline · PARTIALLY IMPLEMENTED · 80%
+
+- **8.9.1 Scene ruler, playhead, zoom and scrub · COMPLETE** — playback store wiring.
+- **8.9.2 Visual clips · COMPLETE**
+  - **8.9.2.1 Select, move and trim · COMPLETE** — user verified, boundary math tested.
+  - **8.9.2.2 Split at playhead · COMPLETE** at implementation/smoke-test level — animation origin and independent IDs preserved. Browser regression remains.
+- **8.9.3 Audio tracks · PARTIALLY IMPLEMENTED**
+  - **8.9.3.1 Narration clip, trim and waveform · COMPLETE** at implementation level — user verified playback and trim, waveform extraction tested.
+  - **8.9.3.2 Music bar and effect markers · COMPLETE** as track displays.
+  - **8.9.3.3 Direct audio drag/trim/split and track controls · NOT STARTED** — current audio edits use the inspector.
+- **8.9.4 Caption lane, keyframes and transitions · NOT STARTED** — captions are edited in Audio settings.
+
+#### 8.10 Narration and Caption Editor · PARTIALLY IMPLEMENTED · 65%
+
+- **8.10.1 Recorded narration import, playback, volume and source trim · COMPLETE** — browser feedback and timing tests.
+- **8.10.2 SRT and manual captions · COMPLETE** for current recorded narration workflow.
+  - **8.10.2.1 SRT import and trim-relative timing · COMPLETE** — parser tests and browser confirmation.
+  - **8.10.2.2 Readable caption presentation · COMPLETE** — larger boxed text, readability confirmed by user.
+  - **8.10.2.3 Manual add, edit and remove · COMPLETE** at implementation/build level. Interactive regression remains.
+- **8.10.3 Script and automatic generation · NOT STARTED**
+  - **8.10.3.1 Studio scene script editing · NOT STARTED** — narration text exists in the schema and CLI.
+  - **8.10.3.2 Studio generation, regeneration and manifest attachment · NOT STARTED** — engine supports generated audio separately.
+  - **8.10.3.3 Automatic recorded-audio transcription · NOT STARTED** — current workflows use manual cues or SRT.
+
+#### 8.11 Audio Management · PARTIALLY IMPLEMENTED · 75%
+
+- **8.11.1 Background music · COMPLETE** for the one-track workflow — bundled/custom track, volume, loop, ducking and fades. User confirmed custom music.
+- **8.11.2 Sound effects · PARTIALLY IMPLEMENTED**
+  - **8.11.2.1 Bundled effect add, timing, volume and remove · COMPLETE** — four standard effects.
+  - **8.11.2.2 Custom effect import, trim and waveform · NOT STARTED** — limited to bundled sources and start markers.
+- **8.11.3 Meters, loudness and reusable audio assets · NOT STARTED** — basic mix controls are present.
+
+#### 8.12 Save, Load and Autosave · COMPLETE · 100% of browser-local scope
+
+- **8.12.1 IndexedDB and autosave · COMPLETE**
+  - **8.12.1.1 Startup hydration · COMPLETE** — projectDatabase and App.
+  - **8.12.1.2 Manual Save and debounced autosave · COMPLETE** — persistence and toolbar wiring.
+  - **8.12.1.3 Reload recovery · COMPLETE** — two-scene project survived browser refresh.
+  - **8.12.1.4 Concurrent write protection · COMPLETE** at implementation level — revision check rejects stale tabs.
+- **8.12.2 Portable backup and conflict recovery · NOT STARTED** — origin-specific storage and import exist. No project JSON download or merge/recovery flow.
+- **8.12.3 Cross-device sync · DEFERRED** — no hosted storage service.
+
+#### 8.13 Production and Export · IN PROGRESS · 55%
+
+- **8.13.1 Local renderer integration · COMPLETE**
+  - **8.13.1.1 Local validated POST endpoint · COMPLETE** — studioExport.ts and Vite connection.
+  - **8.13.1.2 H.264 request and exact scene timing · COMPLETE** — Remotion CLI, concurrency one and preserveSceneTiming.
+- **8.13.2 Download acceptance · PARTIALLY IMPLEMENTED**
+  - **8.13.2.1 Export button, pending label and error handling · COMPLETE** — user can render and download.
+  - **8.13.2.2 Browser download and FFprobe · COMPLETE** — silent 10-second H.264 MP4, 720 × 1280, 30 FPS.
+  - **8.13.2.3 Mixed-media preview/export parity · NOT STARTED** as an end-to-end acceptance run. Audio, captions and image wiring exist.
+- **8.13.3 Production options and job control · PARTIALLY IMPLEMENTED**
+  - **8.13.3.1 Use project dimensions and FPS · COMPLETE** — active config passed through.
+  - **8.13.3.2 Export presets, quality and alternate output shapes · NOT STARTED** in Studio — Python profiles are separate.
+  - **8.13.3.3 Numeric progress, cancellation and retry · NOT STARTED** — current workflow is a single request and busy label.
+  - **8.13.3.4 Export diagnostics, integrity and quality reports · NOT STARTED** in Studio — Python checks exist.
+- **8.13.4 Hosted and static-build rendering · DEFERRED** — local Vite server supplies the renderer endpoint.
+
+#### 8.14 Testing and Optimization · PARTIALLY IMPLEMENTED · 35%
+
+- **8.14.1 Build and regression gates · PARTIALLY IMPLEMENTED**
+  - **8.14.1.1 Python regressions · COMPLETE** — 133 tests across six modules.
+  - **8.14.1.2 Studio and engine compilation · COMPLETE** — both builds and type checks passed.
+  - **8.14.1.3 Lint - COMPLETE** - all four redundant Sequence offsets removed and the full lint gate passed.
+  - **8.14.1.4 Repeatable Studio unit/browser suite · NOT STARTED** — ad hoc smoke tests and manual checks exist.
+- **8.14.2 Mixed-media and failure acceptance · NOT STARTED** as a repeatable suite — storage errors, tab races, long/mixed-media renders, and malformed projects.
+- **8.14.3 Performance and accessibility · PARTIALLY IMPLEMENTED** — keyboard controls and memoization exist. Formal audits and measurements remain.
+- **8.14.4 CI verification and artifact checks · NOT STARTED** — no workflow in the checkout.
+
+#### 8.15 Version 2.0.0 Release · NOT STARTED · 0%
+
+- **8.15.1 Release candidate and Windows smoke checklist · NOT STARTED** — publishable acceptance gate remains.
+- **8.15.2 Version bump, changelog and release tag · NOT STARTED** — package is 1.0.0 and v1.0.0 is the only local tag.
+- **8.15.3 Distribution and rollback · NOT STARTED** — dev and static builds documented. Static build has no local render endpoint.
+
+## Today's Codex session
+
+The committed starting point was 8.5. Four 8.6 foundation files already existed untracked at the start. Git's untracked list therefore includes both existing files and session additions.
+
+| Phase | Session work | Verification limit |
+| --- | --- | --- |
+| 8.6 | Element catalog interface, search, drop, file insertion and layer management | Registry/factory tests and user-confirmed insertion and Layers |
+| 8.7 | Movement, selection outlines, zoom/pan, resize, rotation, multiselect, snapping and shortcuts | User-confirmed dragging, resize/rotate and group movement |
+| 8.8 | Exact numeric and per-element inspector controls | Type/build and all nine available library variants smoke-tested. Browser matrix remains open |
+| 8.9 | Movable visual clips, trim, split, audio lanes, narration trim and waveform | User-confirmed clip editing and audio/trim. Boundary and waveform maths tested |
+| 8.10 | SRT import, trim-relative timing, higher contrast and manual caption editing | User confirmed caption playback/readability. Manual editing passed builds |
+| 8.11 | Custom music import and fade settings | User confirmed custom music in preview |
+| 8.12 | IndexedDB, manual Save, autosave, startup load and revision guard | Browser added a second scene, showed Saved locally, and retained both scenes after refresh |
+| 8.13 | Local H.264 render endpoint and download | Silent MP4 verified by browser download and FFprobe |
+
+## Frontend, backend and production boundaries
+
+| Capability | Studio today | Original engine or unintegrated counterpart |
+| --- | --- | --- |
+| Templates | Blank projects and config import | Financial, Comparison and Did You Know standalone compositions exist. No editable Studio picker |
+| Elements | Nine working entries, 25 planned cards | Renderer-backed entries are usable. ComparisonCard is template-level |
+| Undo/Redo and Project Settings | Disabled UI placeholders | No action handler for any of the three |
+| Audio and script | Local recording, SRT/manual captions, bundled/custom music and bundled SFX | Python CLI has ElevenLabs generation, reusable alignment and media manifests. Editor does not send a generation request or attach a generated manifest |
+| Project storage | IndexedDB, tied to browser profile and Studio origin | Python tracks projects and render history in its own folders |
+| Export | Dev-server endpoint invokes Remotion and downloads H.264 | Python profiles, production orchestration, FFprobe/FFmpeg integrity checks and reports remain separate |
+| Backend | Loopback Vite middleware only | Hosted queue, project API, cloud storage and cloud renderer are absent |
+
+## Outstanding bugs, technical debt and deliverables
+
+| Priority | Finding | Evidence and next action |
+| --- | --- | --- |
+| P0 | Mixed-media export unverified | The tested MP4 is silent. Render a fixture with trimmed narration, captions, SFX, imported music and raster media. Probe streams and check expected frames and playback. |
+| P0 | Embedded media breaks Python handoff | Studio accepts data URLs, while scripts/pipeline/asset_validator.py expects public-relative files. Align validation or extract assets into project-local files during handoff. |
+| P1 | Automatic timing behavior differs by entry point | Studio exposes the setting but calculateTimeline uses stored duration. Local export deliberately preserves that timing. CLI calculateMetadata can optimize it. Either apply automatic timing explicitly in Studio or clarify the controls. |
+| P1 | Save conflict lacks recovery beyond memory | The revision guard protects the newer saved state, but a stale tab has no portable backup or merge action. Add JSON download/reimport and conflict recovery. Test quota and concurrent writes. |
+| P1 | Limited render lifecycle | The browser shows a busy label and waits for one response. No numeric progress, user cancellation, retry history, or actionable export report. |
+| P1 | Offline provider is a stub | Piper returns false for configuration and raises NotImplementedError. Implement or clearly disable the option. |
+| P1 | No repeatable Studio regression gate | Python tests cover original production modules, primarily without launching the real renderer. Browser storage, editor interactions and Vite export need automated coverage. |
+| P2 | Asset limits differ by operation | Studio JSON import caps at 5 MB and endpoint requests at 64 MB. An editor project with multiple embedded assets can exceed reimport limits. |
+| P2 | Bundle weight and concentrated editor logic | Vite warns on the ~757 kB JS chunk. EditorPage and TimelinePanel coordinate many workflows. Measure responsiveness on the target Windows laptop before splitting. |
+| P2 | Launch-environment render discrepancy | Earlier shell-only Remotion smoke threw an unhandled Node ErrorEvent. The user's live browser endpoint test succeeded. Reproduce across launch environments before classifying a product defect. |
+| P2 | Documentation and release drift | README summary still labels some implemented features unavailable. Phase details, build evidence and runtime checks supersede that stale prose. |
+
+## Compilation and test results
+
+| Check | Result |
+| --- | --- |
+| npm.cmd run studio:check | PASS |
+| node node_modules/typescript/bin/tsc --noEmit | PASS, independent engine TypeScript check |
+| npm.cmd run studio:build | PASS, 756.93 kB main JS, 237.21 kB gzip. Vite warned about chunk size |
+| npm.cmd run build | PASS, Remotion bundle |
+| npm.cmd run lint | PASS, ESLint and engine TypeScript |
+| python -m unittest discover -v | PASS, 133 tests in 8.406 seconds (stabilization run) |
+| git diff --check | PASS, only existing Windows line-ending notices |
+| Browser autosave and refresh | PASS from this session, two scenes persisted |
+| Browser MP4 download and FFprobe | PASS from this session, H.264, 720 × 1280, 30 FPS, 10.000 seconds |
+| Studio mixed-media export, live provider requests, formal accessibility/performance | Not run |
+
+The former lint failures were in ComponentShowcase, ComparisonExplainer, DidYouKnow and FinancialExplainer. Removing the explicit zero-frame Sequence offsets restored the gate. Remotion defaults to the same start frame, and sequence durations and animation inputs were preserved. The Python suite covers export profiles, production, project manager, quality, renderer and validator. Passing mocks and bundle checks do not establish audio-enabled render parity.
+
+## Stabilization checkpoint - 2026-11-25
+
+- The lint gate is restored. Studio type check, Studio and Remotion builds, Python regression suite and Git whitespace check passed. Vite still reports its existing bundle-size warning.
+- The pre-fix and stabilized working trees are backed up as checkpoint.zip and stabilized.zip in the ignored backup-studio-checkpoint-20261125-153746 directory. The archives record the base Git HEAD.
+- Graphify 0.9.120 runs from the existing TAA-Graphify Python environment. The PowerShell fallback is documented in AGENTS.md. The hook and persisted build settings were preserved. The project now excludes local credentials, dependencies, generated media, builds, temporary files and backups from indexing. Graph runtime caches and machine-local metadata are excluded from Git.
+- The AST update completed and the refreshed graph answered a follow-up query. The graph has 1,515 nodes and 3,049 edges. A source-path check found no local credentials, dependency, production output, or backup paths.
+- No new product features, staging, commits or pushes in this pass. **Next functional checkpoint: 8.13.2.3, mixed-media preview/export parity.**
+
+### Proposed commits for approval
+
+| Order | Proposed commit | Scope |
+| --- | --- | --- |
+| 1 | fix(remotion): restore lint gate | Remove four redundant Sequence from={0} props. |
+| 2 | feat(studio): checkpoint local editor through autosave | Phases 8.6–8.12. Element libraries/layers, canvas and properties, timeline, shared engine media changes, narration/captions/music, IndexedDB and related documentation. Shared files have dependent hunks and should remain one coherent commit. |
+| 3 | feat(studio): export local H.264 MP4 | Phase 8.13 through 8.13.2.2. Vite middleware and Vite configuration, preserveSceneTiming metadata, export-only hunks in EditorPage and EditorToolbar, and export documentation. |
+| 4 | docs(project): record stabilization and Graphify workflow | Roadmap results, AGENTS.md, ignore files, project-level Graphify configuration/instructions and regenerated graph/report. Keep generated caches, local metadata, media outputs and backup archives outside Git. |
+
+## Recommended implementation order
+
+1. Review and approve the proposed stabilization commits. Lint is restored and the local checkpoint is backed up.
+2. Run 8.13.2.3 mixed-media acceptance and fix preview/export differences. Confirm sound, visible cues, exact duration and clipping.
+3. Stabilize portable project backup and conflict recovery. Align Studio and Python asset handling before connecting production profiles and reports.
+4. Add export progress, cancellation and recoverable errors, then presets and quality options.
+5. Add repeatable Studio/browser tests and CI. Run Windows, performance and accessibility checks.
+6. Finish the editing scope intended for 2.0. Prioritize the script/manifest workflow or explicitly defer it, then complete high-value visual/audio controls.
+7. Prepare a 2.0 candidate, version and release notes. Verify install, update and rollback instructions before tagging.
+
+## Git and file inventory
+
+- **14 commits** across the visible local history. The baseline is 0d83859, then f731946 for Phase 6. Phase 7 milestones run from b3c9655 to 0ee3d17. Main and the sole release tag, v1.0.0, point to f543db3. Studio milestones are 7b315f4 (8.1), 65e8544 (8.2), b371bb1 (8.3), 1547903 (8.4) and 254d126 (8.5).
+- **660 tracked files** including bundled agent/tooling documents. The active branch and its local origin tracking ref both point to 254d126. The working tree before the audit contained **21 modified tracked files and 24 untracked implementation files**, listed below.
+- Local support directories include projects, out, logs, build, studio/dist, generated narration, the dated Studio backup and dependencies. Local project folders include battery-health-001 and dynamic-001. Tracked public assets are one ambient MP3 and four WAV effects.
+- No application files were authored or changed by the audit. Build outputs were regenerated by verification. The report is the only new audit file. No commit or push was performed.
+
+### Modified tracked files before the audit
+- README.md
+- src/audio/BackgroundMusic.tsx
+- src/audio/Captions.tsx
+- src/audio/Narration.tsx
+- src/engine/DynamicVideo.tsx
+- src/engine/ElementRenderer.tsx
+- src/engine/SceneRenderer.tsx
+- src/engine/calculateMetadata.ts
+- src/types/audio.ts
+- src/types/scene.ts
+- studio/src/App.tsx
+- studio/src/components/layout/EditorToolbar.tsx
+- studio/src/components/preview/PreviewWorkspace.tsx
+- studio/src/components/timeline/TimelinePanel.tsx
+- studio/src/pages/EditorPage.tsx
+- studio/src/styles/global.css
+- studio/src/styles/inspector.css
+- studio/src/styles/preview.css
+- studio/src/styles/timeline.css
+- studio/src/utils/importProject.ts
+- studio/vite.config.ts
+
+### Untracked implementation files before the audit
+
+Four of these files were already untracked when today's session began: studio/src/config/elementRegistry.ts, studio/src/config/elements.ts, studio/src/types/element.ts and studio/src/utils/elementFactory.ts. The other 20 are subsequent additions in the working-tree inventory.
+
+- src/audio/fitRecordedCaptions.ts
+- src/audio/recordedNarrationFrames.ts
+- studio/server/studioExport.ts
+- studio/src/components/inspector/AudioInspector.tsx
+- studio/src/components/inspector/ElementInspector.tsx
+- studio/src/components/inspector/RecordedCaptionEditor.tsx
+- studio/src/components/layout/ElementLayers.tsx
+- studio/src/components/layout/ElementLibraryPanel.tsx
+- studio/src/components/preview/TransformHandles.tsx
+- studio/src/components/timeline/ElementClip.tsx
+- studio/src/components/timeline/NarrationWaveform.tsx
+- studio/src/config/elementRegistry.ts
+- studio/src/config/elements.ts
+- studio/src/store/projectDatabase.ts
+- studio/src/store/projectPersistence.ts
+- studio/src/styles/elements.css
+- studio/src/types/element.ts
+- studio/src/utils/elementFactory.ts
+- studio/src/utils/elementLayers.ts
+- studio/src/utils/parseSrt.ts
+- studio/src/utils/readElementImage.ts
+- studio/src/utils/readRecordedNarration.ts
+- studio/src/utils/splitElementClip.ts
+- studio/src/utils/translateElements.ts
+
+### Tracked project inventory by area
+
+| Area | Tracked files |
+| --- | ---: |
+| src | 46 |
+| studio | 58 |
+| scripts | 18 |
+| tests | 7 |
+| public | 5 |
+| .agents | 257 |
+| .claude | 257 |
+| Entire checkout | 660 |
