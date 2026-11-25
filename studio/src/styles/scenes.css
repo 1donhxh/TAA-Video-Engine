@@ -1,0 +1,150 @@
+.scene-sidebar .ui-panel-content {
+    padding: var(--space-2);
+}
+
+.scene-sidebar-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.scene-summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1);
+    color: var(--muted);
+    font-size: var(--font-xs);
+}
+
+.scene-total-duration {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.scene-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.scene-card {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-2);
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    transition:
+        border-color var(--transition-fast),
+        background var(--transition-fast);
+}
+
+.scene-card:hover {
+    background: var(--surface-hover);
+}
+
+.scene-card--selected {
+    border-color: var(--primary);
+    background: #fbc32e0a;
+}
+
+.scene-card-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 24px;
+    margin-bottom: var(--space-2);
+}
+
+.scene-card-header .ui-icon-button {
+    width: 24px;
+    height: 24px;
+}
+
+.scene-grip {
+    color: var(--muted);
+    opacity: 0.6;
+}
+
+.scene-number {
+    flex: 1;
+    color: var(--muted);
+    font-size: var(--font-xs);
+}
+
+.scene-select-button {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+}
+
+.scene-select-button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+    border-radius: var(--radius-sm);
+}
+
+.scene-thumbnail {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 78px;
+    background: #101827;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--muted);
+}
+
+.scene-thumbnail span {
+    position: absolute;
+    bottom: 6px;
+    right: 8px;
+    font-size: var(--font-xs);
+}
+
+.scene-card--selected .scene-thumbnail {
+    color: var(--primary);
+}
+
+.scene-details {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.scene-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-sm);
+    font-weight: 600;
+}
+
+.scene-duration {
+    flex-shrink: 0;
+    color: var(--muted);
+    font-size: var(--font-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+.add-scene-button {
+    width: 100%;
+    border: 1px dashed var(--border);
+}
+
+.scene-empty {
+    padding: var(--space-4);
+    color: var(--muted);
+    text-align: center;
+    font-size: var(--font-sm);
+}

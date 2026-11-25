@@ -1,0 +1,306 @@
+/* ========================================
+   TAA Studio Responsive Layout
+   ======================================== */
+
+.editor-layout {
+    min-width: 0;
+    min-height: 0;
+}
+
+.editor-layout > * {
+    min-width: 0;
+    min-height: 0;
+}
+
+.toolbar-left,
+.toolbar-right {
+    min-width: 0;
+}
+
+.preview-stage {
+    min-width: 0;
+    min-height: 0;
+}
+
+.ui-panel-content {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+}
+
+.timeline-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+}
+
+/* Large desktop displays */
+
+@media (min-width: 1600px) {
+    .editor-layout {
+        --sidebar-width: 260px;
+        --inspector-width: 300px;
+        --timeline-height: 250px;
+    }
+}
+
+/* Standard laptop displays */
+
+@media (max-width: 1366px) {
+    .editor-layout {
+        --sidebar-width: 190px;
+        --inspector-width: 230px;
+        --timeline-height: 210px;
+    }
+
+    .scene-thumbnail {
+        height: 64px;
+    }
+
+    .inspector-section {
+        padding: var(--space-2);
+    }
+
+    .studio-toolbar {
+        padding: 0 var(--space-3);
+    }
+}
+
+/* Smaller laptop displays */
+
+@media (max-width: 1100px) {
+    .editor-layout {
+        --sidebar-width: 165px;
+        --inspector-width: 200px;
+        --timeline-height: 200px;
+    }
+
+    .scene-thumbnail {
+        height: 54px;
+    }
+
+    .scene-card {
+        padding: 6px;
+    }
+
+    .scene-details {
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    .preview-resolution {
+        display: none;
+    }
+
+    .timeline-labels {
+        width: 110px;
+    }
+
+    .toolbar-divider {
+        display: none;
+    }
+}
+
+/* Compact displays */
+
+@media (max-width: 900px) {
+    .editor-layout {
+        --sidebar-width: 140px;
+        --inspector-width: 175px;
+        --timeline-height: 190px;
+    }
+
+    .toolbar-left .ui-icon-button {
+        width: 28px;
+    }
+
+    .toolbar-right .ui-icon-button {
+        display: none;
+    }
+
+    .scene-thumbnail {
+        height: 46px;
+    }
+
+    .preview-toolbar {
+        padding: var(--space-2);
+    }
+
+    .preview-controls {
+        padding: var(--space-1);
+    }
+
+    .preview-options .ui-icon-button:first-child {
+        display: none;
+    }
+
+    .timeline-labels {
+        width: 95px;
+    }
+
+    .inspector-selection {
+        gap: var(--space-2);
+        padding: var(--space-2);
+    }
+
+    .inspector-selection-icon {
+        width: 28px;
+        height: 28px;
+    }
+}
+
+/* Short laptop screens */
+
+@media (max-height: 800px) {
+    .editor-layout {
+        --toolbar-height: 48px;
+        --timeline-height: 200px;
+    }
+
+    .ui-panel-header {
+        min-height: 36px;
+    }
+
+    .preview-toolbar {
+        min-height: 32px;
+    }
+
+    .preview-controls {
+        min-height: 40px;
+        padding-top: 2px;
+        padding-bottom: 2px;
+    }
+
+    .preview-workspace .preview-stage {
+        margin: var(--space-2);
+    }
+
+    .timeline-track,
+    .timeline-track-label {
+        height: 30px;
+    }
+
+    .timeline-scene {
+        height: 24px;
+    }
+
+    .timeline-ruler,
+    .timeline-ruler-label {
+        height: 24px;
+    }
+}
+
+@media (max-height: 650px) {
+    .editor-layout {
+        --toolbar-height: 44px;
+        --timeline-height: 165px;
+    }
+
+    .preview-information {
+        display: none;
+    }
+
+    .scene-thumbnail {
+        height: 42px;
+    }
+}
+
+/* Tablet and narrow browser windows */
+
+@media (max-width: 700px) {
+    .editor-layout {
+        height: auto;
+        min-height: 100dvh;
+
+        grid-template-columns:
+            120px minmax(0, 1fr);
+
+        grid-template-rows:
+            48px 420px 220px 280px;
+
+        grid-template-areas:
+            "toolbar toolbar"
+            "sidebar preview"
+            "timeline timeline"
+            "inspector inspector";
+
+        overflow: visible;
+    }
+
+    .toolbar-left .ui-icon-button {
+        display: none;
+    }
+
+    .toolbar-project-name {
+        font-size: var(--font-xs);
+    }
+
+    .toolbar-right .ui-button {
+        padding: 6px;
+        font-size: 10px;
+    }
+
+    .toolbar-right .ui-button svg {
+        display: none;
+    }
+
+    .preview-timecode {
+        font-size: 10px;
+    }
+
+    .preview-controls {
+        grid-template-columns: 1fr auto;
+    }
+
+    .preview-options {
+        grid-column: 1 / -1;
+        justify-content: center;
+    }
+
+    .preview-toolbar-title span {
+        display: none;
+    }
+
+    .preview-information {
+        font-size: 10px;
+    }
+
+    .editor-inspector {
+        min-height: 0;
+    }
+}
+
+/* Very narrow mobile screens */
+
+@media (max-width: 420px) {
+    .editor-layout {
+        grid-template-columns:
+            100px minmax(0, 1fr);
+    }
+
+    .scene-card-header .scene-grip {
+        display: none;
+    }
+
+    .scene-summary > svg {
+        display: none;
+    }
+
+    .scene-summary {
+        flex-wrap: wrap;
+    }
+
+    .scene-total-duration {
+        margin-left: 0;
+    }
+
+    .timeline-toolbar {
+        gap: 2px;
+    }
+
+    .timeline-toolbar .ui-icon-button {
+        width: 24px;
+    }
+
+    .timeline-zoom {
+        min-width: 30px;
+    }
+}

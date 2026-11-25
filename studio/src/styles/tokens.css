@@ -1,0 +1,50 @@
+:root {
+    /* Colors */
+    --background: #101827;
+    --surface: #1b2535;
+    --surface-elevated: #253247;
+    --surface-hover: #2c394d;
+    --border: #303c4e;
+
+    --primary: #fbc32e;
+    --primary-hover: #ffd45c;
+    --primary-text: #222222;
+
+    --text: #faf7ee;
+    --muted: #94a3b8;
+
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+
+    /* Typography */
+    --font-family: Arial, Helvetica, sans-serif;
+    --font-xs: 11px;
+    --font-sm: 12px;
+    --font-md: 14px;
+    --font-lg: 16px;
+    --font-xl: 20px;
+
+    /* Spacing */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+
+    /* Border radius */
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 10px;
+
+    /* Editor dimensions */
+    --toolbar-height: 56px;
+    --sidebar-width: 220px;
+    --inspector-width: 260px;
+    --timeline-height: 220px;
+
+    /* Transitions */
+    --transition-fast: 120ms ease;
+    --transition-normal: 200ms ease;
+}
