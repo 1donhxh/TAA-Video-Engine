@@ -15,11 +15,15 @@ import { saveProjects, useProjectSaveStatus } from "../../store/projectPersisten
 type EditorToolbarProps = {
     projectName?: string;
     onBack?: () => void;
+    onExport?: () => void;
+    exporting?: boolean;
 };
 
 export default function EditorToolbar({
     projectName = "Untitled Project",
     onBack,
+    onExport,
+    exporting = false,
 }: EditorToolbarProps) {
     const status = useProjectSaveStatus((state) => state.status);
     const statusText = {
@@ -93,10 +97,12 @@ export default function EditorToolbar({
 
                 <Button
                     variant="primary"
-                    disabled
+                    disabled={!onExport || exporting}
+                    onClick={onExport}
+                    title={!onExport ? "MP4 export is available in the local Studio dev server." : undefined}
                 >
                     <Download size={16} />
-                    Export
+                    {exporting ? "Rendering…" : "Export MP4"}
                 </Button>
             </div>
         </div>

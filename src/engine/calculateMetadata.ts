@@ -10,12 +10,13 @@ import { calculateTotalDuration } from "./calculateTimeline";
 export type DynamicVideoProps = {
   config: DynamicVideoConfig;
   audioManifest?: AudioManifest;
+  preserveSceneTiming?: boolean;
 };
 
 export const calculateMetadata: CalculateMetadataFunction<
   DynamicVideoProps
 > = ({ props }) => {
-  const config = optimizeTiming(
+  const config = props.preserveSceneTiming ? props.config : optimizeTiming(
     props.config,
     props.audioManifest
   );

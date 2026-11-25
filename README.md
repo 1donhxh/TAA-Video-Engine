@@ -727,7 +727,7 @@ Passing automated technical checks does not guarantee that a video meets editori
     - [ ] 8.10 - Narration and Caption Editor (SRT playback confirmed, manual editing added)
     - [ ] 8.11 - Audio Management (custom music and fade controls added)
     - [x] 8.12 - Save, Load and Autosave (autosave and reload verified in Studio)
-    - [ ] 8.13 — Production and Export
+    - [ ] 8.13 - Production and Export (local MP4 download verified in Studio)
     - [ ] 8.14 — Testing and Optimization
     - [ ] 8.15 — Version 2.0.0 Release
 
@@ -847,6 +847,14 @@ Studio saves projects locally after you pause editing. Click **Save** to save
 immediately and wait for **Saved locally** before refreshing. Reopen the project
 from the dashboard using the same browser profile and Studio address. Simultaneous
 saves from different tabs are detected to protect the newer saved version.
+
+### Phase 8.13 - Production and Export
+
+Run the Studio dev server locally and click **Export MP4** in the editor toolbar.
+Studio uses the current canvas dimensions, frame rate, scene timings, audio,
+and captions to render an H.264 MP4. The browser downloads the file when rendering
+finishes. Rendering runs one export at a time with concurrency set to one.
+The static Studio build has no local renderer.
 
 ## Version History
 
