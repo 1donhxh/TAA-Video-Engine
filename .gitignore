@@ -40,3 +40,7 @@ public/audio/narration/
 __pycache__/
 *.pyc
 .venv/
+
+# TAA Studio generated files
+studio/dist/
+studio/.vite/
