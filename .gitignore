@@ -44,3 +44,4 @@ __pycache__/
 # TAA Studio generated files
 studio/dist/
 studio/.vite/
+build

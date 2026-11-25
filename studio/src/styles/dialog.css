@@ -1,0 +1,331 @@
+.studio-dialog {
+    width: min(480px, calc(100% - 32px));
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    overflow: auto;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 20px 80px #00000066;
+    color-scheme: dark;
+}
+
+.studio-dialog::backdrop {
+    background: #00000099;
+}
+
+.studio-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+.studio-dialog-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.studio-dialog-title svg {
+    color: var(--primary);
+    flex-shrink: 0;
+}
+
+.studio-dialog-title h2 {
+    margin: 0;
+    font-size: var(--font-lg);
+}
+
+.studio-dialog-content {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 20px;
+}
+
+.dialog-description {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--font-sm);
+}
+
+.dialog-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: var(--font-sm);
+    font-weight: 600;
+}
+
+.dialog-field input,
+.dialog-field textarea {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--background);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    outline: none;
+    font-size: var(--font-md);
+    font-weight: 400;
+}
+
+.dialog-field textarea {
+    resize: vertical;
+    min-height: 70px;
+}
+
+.dialog-field input:focus,
+.dialog-field textarea:focus {
+    border-color: var(--primary);
+}
+
+.dialog-fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.dialog-fieldset legend {
+    margin-bottom: 10px;
+    font-size: var(--font-sm);
+    font-weight: 600;
+}
+
+.dialog-resolution {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--background);
+    cursor: pointer;
+}
+
+.dialog-resolution--selected {
+    border-color: var(--primary);
+    background: #fbc32e0a;
+}
+
+.dialog-resolution input {
+    accent-color: var(--primary);
+}
+
+.dialog-resolution div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.dialog-resolution strong {
+    font-size: var(--font-sm);
+}
+
+.dialog-resolution span {
+    color: var(--muted);
+    font-size: var(--font-xs);
+}
+
+.dialog-fps-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.dialog-fps-button {
+    padding: 10px;
+    background: var(--background);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: var(--font-sm);
+}
+
+.dialog-fps-button--selected {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: #fbc32e0a;
+}
+
+.dialog-summary {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+.dialog-summary svg {
+    color: var(--primary);
+    flex-shrink: 0;
+}
+
+.dialog-summary div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.dialog-summary strong {
+    font-size: var(--font-sm);
+}
+
+.dialog-summary span {
+    color: var(--muted);
+    font-size: var(--font-xs);
+}
+
+.dialog-error {
+    padding: 10px;
+    color: var(--danger);
+    background: #ef444410;
+    border: 1px solid #ef444440;
+    border-radius: var(--radius-md);
+    font-size: var(--font-sm);
+}
+
+.studio-dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+}
+
+@media (max-width: 480px) {
+    .studio-dialog-content {
+        padding: 16px;
+    }
+
+    .studio-dialog-header,
+    .studio-dialog-footer {
+        padding: 12px 16px;
+    }
+}
+
+/* Project import dialog */
+
+.import-dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 180px;
+    padding: 24px;
+    background: var(--background);
+    color: var(--text);
+    border: 2px dashed var(--border);
+    border-radius: var(--radius-lg);
+    text-align: center;
+    transition: border-color var(--transition-fast);
+}
+
+.import-dropzone:hover,
+.import-dropzone:focus-visible {
+    border-color: var(--primary);
+}
+
+.import-dropzone svg {
+    color: var(--primary);
+}
+
+.import-dropzone span {
+    color: var(--muted);
+    font-size: var(--font-xs);
+}
+
+.import-filename {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: var(--font-sm);
+    overflow-wrap: anywhere;
+}
+
+.import-filename svg {
+    flex-shrink: 0;
+    color: var(--primary);
+}
+
+.import-success {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    background: #22c55e0a;
+    border: 1px solid #22c55e40;
+    border-radius: var(--radius-md);
+}
+
+.import-success-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--success);
+    font-size: var(--font-sm);
+    font-weight: 600;
+}
+
+.import-success strong {
+    overflow-wrap: anywhere;
+    font-size: var(--font-md);
+}
+
+.import-success span {
+    color: var(--muted);
+    font-size: var(--font-sm);
+}
+
+/* Project management dialogs */
+
+.dialog-project-details {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+.dialog-project-details span {
+    color: var(--muted);
+    font-size: var(--font-xs);
+}
+
+.dialog-project-details strong {
+    color: var(--text);
+    font-size: var(--font-md);
+    overflow-wrap: anywhere;
+}
+
+.dialog-title--danger svg {
+    color: var(--danger);
+}
+
+.dialog-delete-warning {
+    padding: 14px;
+    background: #ef444410;
+    color: var(--danger);
+    border: 1px solid #ef444440;
+    border-radius: var(--radius-md);
+    font-size: var(--font-sm);
+    line-height: 1.6;
+}

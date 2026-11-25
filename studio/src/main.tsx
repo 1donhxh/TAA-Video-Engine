@@ -10,6 +10,9 @@ import "./styles/scenes.css";
 import "./styles/preview.css";
 import "./styles/inspector.css";
 import "./styles/timeline.css";
+import "./styles/dashboard.css";
+import "./styles/project-card.css";
+import "./styles/dialog.css";
 import "./styles/responsive.css";
 
 const root = document.getElementById("root");

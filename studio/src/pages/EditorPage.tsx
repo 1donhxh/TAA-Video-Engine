@@ -3,54 +3,84 @@ import { useState } from "react";
 import EditorLayout from "../components/layout/EditorLayout";
 import EditorToolbar from "../components/layout/EditorToolbar";
 import SceneSidebar from "../components/layout/SceneSidebar";
-import type { SidebarScene } from "../components/layout/SceneSidebar";
 import PreviewWorkspace from "../components/preview/PreviewWorkspace";
 import PropertiesInspector from "../components/inspector/PropertiesInspector";
 import TimelinePanel from "../components/timeline/TimelinePanel";
 
-const sampleScenes: SidebarScene[] = [
-    {
-        id: "scene-1",
-        name: "The Hook",
-        durationInSeconds: 5,
-    },
-    {
-        id: "scene-2",
-        name: "Explanation",
-        durationInSeconds: 15,
-    },
-    {
-        id: "scene-3",
-        name: "Visual Example",
-        durationInSeconds: 20,
-    },
-    {
-        id: "scene-4",
-        name: "The Animated Answer",
-        durationInSeconds: 10,
-    },
-];
+import type { SidebarScene } from "../components/layout/SceneSidebar";
+
+import { useProjectStore } from "../store/projectStore";
 
 export default function EditorPage() {
-    const [scenes, setScenes] =
-        useState<SidebarScene[]>(sampleScenes);
+    const project = useProjectStore((state) =>
+        state.projects.find(
+            (item) => item.id === state.activeProjectId
+        )
+    );
+
+    const closeProject = useProjectStore(
+        (state) => state.closeProject
+    );
+
+    const updateProjectConfig = useProjectStore(
+        (state) => state.updateProjectConfig
+    );
 
     const [selectedSceneId, setSelectedSceneId] =
-        useState<string | null>("scene-1");
+        useState<string | null>(null);
 
     const [isDirty, setIsDirty] = useState(false);
 
-    const selectedScene = scenes.find(
-        (scene) => scene.id === selectedSceneId
-    );
+    if (!project) {
+        return (
+            <div className="editor-project-error">
+                <h2>Project not found</h2>
 
-    const updateScene = (updatedScene: SidebarScene) => {
-        setScenes((currentScenes) =>
-            currentScenes.map((scene) =>
+                <button onClick={closeProject}>
+                    Return to dashboard
+                </button>
+            </div>
+        );
+    }
+
+    const config = project.config;
+
+    const scenes: SidebarScene[] =
+        config.scenes.map((scene) => ({
+            id: scene.id,
+            name: scene.name,
+            durationInSeconds: scene.durationInSeconds,
+        }));
+
+    const selectedScene =
+        scenes.find(
+            (scene) => scene.id === selectedSceneId
+        ) ?? scenes[0];
+
+    const activeSceneId =
+        selectedScene?.id ?? null;
+
+    const updateScene = (
+        updatedScene: SidebarScene
+    ) => {
+        const updatedConfig = {
+            ...config,
+
+            scenes: config.scenes.map((scene) =>
                 scene.id === updatedScene.id
-                    ? updatedScene
+                    ? {
+                          ...scene,
+                          name: updatedScene.name,
+                          durationInSeconds:
+                              updatedScene.durationInSeconds,
+                      }
                     : scene
-            )
+            ),
+        };
+
+        updateProjectConfig(
+            project.id,
+            updatedConfig
         );
 
         setIsDirty(true);
@@ -60,15 +90,16 @@ export default function EditorPage() {
         <EditorLayout
             toolbar={
                 <EditorToolbar
-                    projectName="Untitled Project"
+                    projectName={project.name}
                     isDirty={isDirty}
+                    onBack={closeProject}
                 />
             }
 
             sidebar={
                 <SceneSidebar
                     scenes={scenes}
-                    selectedSceneId={selectedSceneId}
+                    selectedSceneId={activeSceneId}
                     onSelectScene={setSelectedSceneId}
                 />
             }
@@ -79,9 +110,9 @@ export default function EditorPage() {
                     durationInSeconds={
                         selectedScene?.durationInSeconds ?? 0
                     }
-                    width={720}
-                    height={1280}
-                    fps={30}
+                    width={config.settings.width}
+                    height={config.settings.height}
+                    fps={config.settings.fps}
                 />
             }
 
@@ -95,7 +126,7 @@ export default function EditorPage() {
             timeline={
                 <TimelinePanel
                     scenes={scenes}
-                    selectedSceneId={selectedSceneId}
+                    selectedSceneId={activeSceneId}
                     onSelectScene={setSelectedSceneId}
                 />
             }

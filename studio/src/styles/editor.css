@@ -289,3 +289,31 @@
         display: none;
     }
 }
+
+/* Project navigation */
+
+.editor-project-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-height: 100dvh;
+    padding: 24px;
+    text-align: center;
+    background: var(--background);
+    color: var(--text);
+}
+
+.editor-project-error button {
+    padding: 10px 16px;
+    background: var(--primary);
+    color: var(--primary-text);
+    border: none;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+}
+
+.studio-back-button:not(:disabled):hover {
+    color: var(--primary);
+}

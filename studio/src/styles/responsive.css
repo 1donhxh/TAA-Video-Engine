@@ -304,3 +304,9 @@
         min-width: 30px;
     }
 }
+
+@media (max-width: 700px) {
+    .studio-toolbar-left .studio-back-button {
+        display: inline-flex;
+    }
+}
