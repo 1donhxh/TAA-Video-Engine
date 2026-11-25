@@ -21,6 +21,12 @@ if __package__:
         load_manifest,
         validate_manifest_file,
     )
+
+    from .export_profiles import (
+        get_export_profile,
+        EXPORT_PROFILES,
+    )
+
 else:
     from project_manager import (
         get_project_path,
@@ -35,6 +41,11 @@ else:
         get_manifest_path,
         load_manifest,
         validate_manifest_file,
+    )
+
+    from export_profiles import (
+        get_export_profile,
+        EXPORT_PROFILES,
     )
 
 
@@ -72,18 +83,53 @@ def get_remotion_command() -> list[str]:
 
 def render_project(
     project_id: str,
-    concurrency: int = DEFAULT_CONCURRENCY,
-    scale: float = 1.0,
+    concurrency: int | None = None,
+    scale: float | None = None,
+    profile: str | None = None,
 ) -> Path:
+
+    selected_profile = (
+        get_export_profile(profile)
+        if profile is not None
+        else None
+    )
+
+    if concurrency is None:
+        concurrency = (
+            selected_profile.concurrency
+            if selected_profile
+            else DEFAULT_CONCURRENCY
+        )
+
+    if scale is None:
+        scale = (
+            selected_profile.scale
+            if selected_profile
+            else 1.0
+        )
+
+    codec = (
+        selected_profile.codec
+        if selected_profile
+        else DEFAULT_CODEC
+    )
+
+    extension = (
+        selected_profile.extension
+        if selected_profile
+        else "mp4"
+    )
 
     if type(concurrency) is not int or concurrency < 1:
         raise ValueError(
             "Concurrency must be a positive integer."
         )
 
-    if scale not in (1.0, 1.5, 2.0):
+    if isinstance(scale, bool) or scale not in (
+        1.0, 1.5, 2.0
+    ):
         raise ValueError(
-            "Supported scales are 1, 1.5 and 2."
+            "Scale must be 1.0, 1.5, or 2.0."
         )
 
     project_path = get_project_path(project_id)
@@ -96,7 +142,6 @@ def render_project(
 
     try:
 
-        # Validate configuration and narration
         errors = validate_manifest_file(config_path)
 
         if errors:
@@ -105,13 +150,29 @@ def render_project(
                 + "\n".join(errors)
             )
 
-        audio_settings = config["settings"].get(
-            "audio", {}
-        )
+        settings = config["settings"]
 
-        narration_enabled = audio_settings.get(
-            "narration", {}
-        ).get("enabled", True)
+        scaled_width = settings["width"] * scale
+        scaled_height = settings["height"] * scale
+
+        if (
+            scaled_width % 2 != 0
+            or scaled_height % 2 != 0
+        ):
+            raise ValueError(
+                "Scaled dimensions must be even integers."
+            )
+
+        width = int(scaled_width)
+        height = int(scaled_height)
+
+        audio_settings = settings.get("audio", {})
+
+        narration_enabled = (
+            audio_settings
+            .get("narration", {})
+            .get("enabled", True)
+        )
 
         has_narration = any(
             isinstance(scene.get("narration"), str)
@@ -127,7 +188,6 @@ def render_project(
                 get_manifest_path(project_id)
             )
 
-        # Prepare Remotion input
         props_path = prepare_props(
             project_id,
             manifest,
@@ -150,17 +210,21 @@ def render_project(
             timezone.utc
         ).strftime("%Y%m%d_%H%M%S_%f")
 
-        output_path = (
-            exports_path
-            / f"{project_id}_{timestamp}.mp4"
+        profile_name = (
+            selected_profile.name
+            if selected_profile
+            else "custom"
         )
 
-        log_path = (
-            reports_path
-            / f"render_{timestamp}.log"
+        output_path = exports_path / (
+            f"{project_id}_{profile_name}_"
+            f"{timestamp}.{extension}"
         )
 
-        # Build the render command
+        log_path = reports_path / (
+            f"render_{timestamp}.log"
+        )
+
         command = [
             *get_remotion_command(),
             "render",
@@ -168,25 +232,27 @@ def render_project(
             str(output_path),
             f"--props={props_path}",
             f"--concurrency={concurrency}",
-            f"--codec={DEFAULT_CODEC}",
+            f"--codec={codec}",
             f"--scale={scale}",
         ]
 
         update_status(
             project_id,
             "rendering",
-            "Remotion rendering started.",
+            f"Rendering with {profile_name} profile.",
         )
 
-        print("\nSTARTING RENDER")
+        print("\nRENDERING VIDEO")
         print(f"Project: {project_id}")
-        print(f"Title: {config['title']}")
-        print(f"Concurrency: {concurrency}")
+        print(f"Profile: {profile_name}")
+        print(f"Resolution: {width} x {height}")
+        print(f"Frame rate: {settings['fps']}")
         print(f"Scale: {scale}")
+        print(f"Concurrency: {concurrency}")
+        print(f"Codec: {codec}")
         print(f"Output: {output_path}")
         print(f"Log: {log_path}\n")
 
-        # Execute Remotion and capture output
         with log_path.open(
             "w",
             encoding="utf-8",
@@ -217,7 +283,11 @@ def render_project(
 
                 for line in process.stdout:
 
-                    print(line, end="", flush=True)
+                    print(
+                        line,
+                        end="",
+                        flush=True,
+                    )
 
                     log_file.write(line)
                     log_file.flush()
@@ -227,40 +297,44 @@ def render_project(
         if exit_code != 0:
 
             raise RuntimeError(
-                f"Remotion exited with code {exit_code}. "
-                f"See log: {log_path}"
+                f"Remotion exited with code "
+                f"{exit_code}. See log: {log_path}"
             )
 
-        # Confirm output exists
         if (
             not output_path.is_file()
             or output_path.stat().st_size == 0
         ):
             raise RuntimeError(
-                "Render finished without a valid output file."
+                "Render finished without "
+                "a valid output file."
             )
 
-        # Record successful render
         record_render(
             project_id,
             output_path,
             {
-                "codec": DEFAULT_CODEC,
+                "profile": profile_name,
+                "codec": codec,
                 "concurrency": concurrency,
                 "scale": scale,
+                "width": width,
+                "height": height,
+                "fps": settings["fps"],
                 "log": str(log_path),
             },
         )
-
-        print("\nRENDER COMPLETE")
-        print(f"Video: {output_path}")
 
         size_mb = (
             output_path.stat().st_size
             / (1024 * 1024)
         )
 
+        print("\nRENDER COMPLETE")
+        print(f"Profile: {profile_name}")
+        print(f"Resolution: {width} x {height}")
         print(f"File size: {size_mb:.2f} MB")
+        print(f"Output: {output_path}")
 
         return output_path
 
@@ -292,20 +366,28 @@ def main() -> None:
     )
 
     parser.add_argument(
-        "project_id",
-        help="Registered video project ID.",
+        "project_id"
+    )
+
+    parser.add_argument(
+        "--profile",
+        choices=list(EXPORT_PROFILES.keys()),
+        default=None,
+        help="Named export profile.",
     )
 
     parser.add_argument(
         "--concurrency",
         type=int,
-        default=DEFAULT_CONCURRENCY,
+        default=None,
+        help="Override rendering concurrency.",
     )
 
     parser.add_argument(
         "--scale",
         type=float,
-        default=1.0,
+        default=None,
+        help="Override rendering scale.",
     )
 
     args = parser.parse_args()
@@ -313,14 +395,15 @@ def main() -> None:
     try:
 
         render_project(
-            args.project_id,
+            project_id=args.project_id,
             concurrency=args.concurrency,
             scale=args.scale,
+            profile=args.profile,
         )
 
     except KeyboardInterrupt:
 
-        print("\nRENDER CANCELLED")
+        print("\nRendering interrupted.")
 
         raise SystemExit(130)
 
