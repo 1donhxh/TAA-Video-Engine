@@ -1,41 +1,43 @@
-import { useEffect, useRef, useState } from "react";
+import {
+    useEffect,
+    useRef,
+    useState,
+} from "react";
 
 import {
-    Clapperboard,
-    Play,
-    SkipBack,
-    SkipForward,
-    Volume2,
+    Monitor,
     Maximize,
     Minimize,
-    Monitor,
+    Clapperboard,
 } from "lucide-react";
 
 import IconButton from "../ui/IconButton";
+import LivePreview from "./LivePreview";
+import PlaybackControls from "./PlaybackControls";
+import "../../styles/playback.css";
 
-import type { BackgroundConfig } from "@engine/types/engine";
+import type {
+    DynamicVideoConfig,
+} from "@engine/types/scene";
 
-import {
-    DEFAULT_BACKGROUND,
-    resolveBackground,
-} from "../../utils/backgroundUtils";
+import type {
+    AudioManifest,
+} from "@engine/types/audio";
+
+
 
 type PreviewWorkspaceProps = {
+    projectId: string;
+    config: DynamicVideoConfig;
     sceneName?: string;
-    durationInSeconds?: number;
-    width?: number;
-    height?: number;
-    fps?: number;
-    background?: BackgroundConfig;
+    audioManifest?: AudioManifest;
 };
 
 export default function PreviewWorkspace({
+    projectId,
+    config,
     sceneName = "Video Preview",
-    durationInSeconds = 0,
-    width = 720,
-    height = 1280,
-    fps = 30,
-    background = DEFAULT_BACKGROUND,
+    audioManifest,
 }: PreviewWorkspaceProps) {
     const workspaceRef =
         useRef<HTMLDivElement>(null);
@@ -43,15 +45,22 @@ export default function PreviewWorkspace({
     const [isFullscreen, setIsFullscreen] =
         useState(false);
 
-    const [error, setError] = useState("");
+    const [fullscreenError, setFullscreenError] =
+        useState("");
 
-    const resolved = resolveBackground(background);
+
+
+    const {
+        width,
+        height,
+        fps,
+    } = config.settings;
 
     useEffect(() => {
         const handleFullscreenChange = () => {
             setIsFullscreen(
                 document.fullscreenElement ===
-                workspaceRef.current
+                    workspaceRef.current
             );
         };
 
@@ -70,159 +79,94 @@ export default function PreviewWorkspace({
 
     const toggleFullscreen = async () => {
         try {
-            setError("");
+            setFullscreenError("");
 
-            if (document.fullscreenElement) {
+            if (
+                document.fullscreenElement ===
+                workspaceRef.current
+            ) {
                 await document.exitFullscreen();
             } else {
                 await workspaceRef.current
                     ?.requestFullscreen();
             }
         } catch {
-            setError("Fullscreen is unavailable.");
+            setFullscreenError(
+                "Unable to enter fullscreen."
+            );
         }
     };
 
-    const formatTime = (seconds: number) => {
-        const minutes = Math.floor(seconds / 60);
-        const remaining = Math.floor(seconds % 60);
-
-        return `${String(minutes).padStart(2, "0")}:${String(
-            remaining
-        ).padStart(2, "0")}`;
-    };
-
-    const isDarkBackground = (color: string) => {
-        const hex = color.replace("#", "");
-
-        const red = parseInt(hex.slice(0, 2), 16);
-        const green = parseInt(hex.slice(2, 4), 16);
-        const blue = parseInt(hex.slice(4, 6), 16);
-
-        const brightness =
-            (red * 299 + green * 587 + blue * 114)
-            / 1000;
-
-        return brightness < 145;
-    };
-
-    const foreground = isDarkBackground(
-        resolved.color
-    )
-        ? "#FAF7EE"
-        : "#222222";
-
-    const gridPercentage =
-        ((resolved.gridSize ?? 40) / width) * 100;
-
-    const gridHeightPercentage =
-        ((resolved.gridSize ?? 40) / height) * 100;
+    const hasScenes =
+        config.scenes.length > 0;
 
     return (
         <div
             className="preview-workspace"
             ref={workspaceRef}
         >
+            {/* Preview toolbar */}
             <div className="preview-toolbar">
-                <div className="preview-title">
+                <div className="preview-toolbar-title">
                     <Monitor size={16} />
-                    <strong>Preview</strong>
-                </div>
 
-                <span>{sceneName}</span>
+                    <strong>Preview</strong>
+
+                    <span className="preview-scene-name" title={sceneName}>{sceneName}</span>
+                </div>
 
                 <span className="preview-resolution">
                     {width} × {height}
                 </span>
             </div>
 
+            {/* Live rendering workspace */}
             <div className="preview-stage">
                 <div
-                    className="workspace-canvas"
+                    className="workspace-canvas workspace-canvas--live"
                     style={{
-                        aspectRatio: `${width} / ${height}`,
-                        width: `min(100cqw, ${
-                            (width / height) * 100
-                        }cqh)`,
-                        backgroundColor: resolved.color,
-                        backgroundImage: "none",
-                        color: foreground,
-                        position: "relative",
-                        overflow: "hidden",
+                        aspectRatio:
+                            `${width} / ${height}`,
+
+                        width:
+                            `min(100cqw, ${
+                                (width / height) * 100
+                            }cqh)`,
                     }}
                 >
-                    {resolved.type === "grid" && (
-                        <div
-                            className="preview-background-grid"
-                            style={{
-                                backgroundImage: `
-                                    linear-gradient(
-                                        to right,
-                                        ${resolved.gridColor} 1px,
-                                        transparent 1px
-                                    ),
-                                    linear-gradient(
-                                        to bottom,
-                                        ${resolved.gridColor} 1px,
-                                        transparent 1px
-                                    )
-                                `,
-                                backgroundSize:
-                                    `${gridPercentage}% ` +
-                                    `${gridHeightPercentage}%`,
-                                opacity:
-                                    resolved.opacity ?? 0.35,
-                            }}
+                    {hasScenes ? (
+                        <LivePreview
+                            key={projectId}
+                            projectId={projectId}
+                            config={config}
+                            audioManifest={audioManifest}
                         />
+                    ) : (
+                        <div className="preview-empty">
+                            <Clapperboard size={36} />
+
+                            <strong>No scenes available</strong>
+
+                            <span>
+                                Add a scene to begin.
+                            </span>
+                        </div>
                     )}
-
-                    <div className="preview-canvas-content">
-                        <Clapperboard size={36} />
-
-                        <strong>{sceneName}</strong>
-
-                        <span>
-                            {width} × {height}
-                        </span>
-                    </div>
                 </div>
             </div>
+            {/* Custom playback controls */}
+            <PlaybackControls />
 
+            {/* Playback information */}
             <div className="preview-controls">
-                <span className="preview-timecode">
-                    00:00 / {formatTime(durationInSeconds)}
-                </span>
 
-                <div className="preview-playback">
-                    <IconButton
-                        icon={<SkipBack size={18} />}
-                        label="Previous frame"
-                        disabled
-                    />
+                <div className="preview-live-status">
+                    <span className="preview-live-dot" />
 
-                    <button
-                        type="button"
-                        className="preview-play-button"
-                        aria-label="Play preview"
-                        disabled
-                    >
-                        <Play size={20} />
-                    </button>
-
-                    <IconButton
-                        icon={<SkipForward size={18} />}
-                        label="Next frame"
-                        disabled
-                    />
+                    Live Preview
                 </div>
 
                 <div className="preview-options">
-                    <IconButton
-                        icon={<Volume2 size={18} />}
-                        label="Volume"
-                        disabled
-                    />
-
                     <IconButton
                         icon={
                             isFullscreen
@@ -232,22 +176,33 @@ export default function PreviewWorkspace({
                         label={
                             isFullscreen
                                 ? "Exit fullscreen"
-                                : "Fullscreen"
+                                : "Enter fullscreen"
                         }
-                        disabled={!document.fullscreenEnabled}
                         onClick={toggleFullscreen}
+                        disabled={
+                            !document.fullscreenEnabled
+                        }
                     />
                 </div>
             </div>
 
-            <div className="preview-footer">
+            {/* Preview footer */}
+            <div className="preview-information">
                 <span>
-                    {width} × {height} · {fps} FPS
+                    {width} × {height}
                 </span>
 
+                <span>{fps} FPS</span>
+
                 <span>
-                    {error || "Preview Mode"}
+                    Remotion Player
                 </span>
+
+                {fullscreenError && (
+                    <span role="alert">
+                        {fullscreenError}
+                    </span>
+                )}
             </div>
         </div>
     );

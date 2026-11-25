@@ -45,3 +45,5 @@ __pycache__/
 studio/dist/
 studio/.vite/
 build
+# Local Studio backups
+backup-studio-*/

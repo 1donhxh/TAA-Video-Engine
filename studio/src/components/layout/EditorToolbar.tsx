@@ -24,7 +24,7 @@ export default function EditorToolbar({
 }: EditorToolbarProps) {
     return (
         <div className="studio-toolbar">
-            <div className="studio-toolbar-left">
+            <div className="toolbar-left">
                 <div className="editor-brand">
                     <div className="editor-brand-icon">
                         <Lightbulb size={20} />
@@ -33,7 +33,7 @@ export default function EditorToolbar({
                     <strong>TAA Studio</strong>
                 </div>
 
-                <div className="studio-toolbar-divider" />
+                <div className="toolbar-divider" />
 
                 <IconButton
                     icon={<ArrowLeft size={18} />}
@@ -56,15 +56,15 @@ export default function EditorToolbar({
                 />
             </div>
 
-            <div className="studio-toolbar-center">
-                <span className="studio-project-name">
+            <div className="toolbar-center">
+                <span className="toolbar-project-name">
                     {projectName}
                 </span>
 
                 <span
-                    className={`studio-project-status ${
+                    className={`project-status ${
                         isDirty
-                            ? "studio-project-status--dirty"
+                            ? "project-status--dirty"
                             : ""
                     }`}
                 >
@@ -74,7 +74,7 @@ export default function EditorToolbar({
                 </span>
             </div>
 
-            <div className="studio-toolbar-right">
+            <div className="toolbar-right">
                 <IconButton
                     icon={<Settings size={18} />}
                     label="Project settings"

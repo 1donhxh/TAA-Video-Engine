@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { calculateTimeline } from "@engine/engine/calculateTimeline";
+import { playerController } from "../store/playerController";
+import { usePlaybackStore } from "../store/playbackStore";
+import { useEffect, useMemo, useState } from "react";
 
 import EditorLayout from "../components/layout/EditorLayout";
 import EditorToolbar from "../components/layout/EditorToolbar";
@@ -90,6 +93,42 @@ export default function EditorPage() {
         keyboardScenes[0]?.id ??
         null;
 
+    const config = project?.config;
+    const projectId = project?.id;
+    const timeline = useMemo(() => config ? calculateTimeline(config) : [], [config]);
+
+    const handleSelectScene = (sceneId: string) => {
+        const entry = timeline.find((item) => item.scene.id === sceneId);
+        if (!projectId || !entry) return;
+        playerController.pause();
+        playerController.seekToFrame(entry.startFrame);
+        selectScene(projectId, sceneId);
+    };
+
+    useEffect(() => {
+        if (!projectId) return;
+        const sceneAt = (frame: number) => timeline.find(
+            (entry) => frame >= entry.startFrame && frame < entry.endFrame
+        );
+        const selected = useSceneStore.getState().selection;
+        const entry = timeline.find((item) => selected?.projectId === projectId &&
+            item.scene.id === selected.sceneId);
+        const current = usePlaybackStore.getState();
+        // A structural edit may move the selected scene to a new frame range.
+        if (entry && current.projectId === projectId &&
+            sceneAt(current.currentFrame)?.scene.id !== entry.scene.id) {
+            playerController.seekToFrame(entry.startFrame);
+        }
+        return usePlaybackStore.subscribe((state, previous) => {
+            if (state.projectId !== projectId || state.currentFrame === previous.currentFrame) return;
+            const active = sceneAt(state.currentFrame);
+            const selection = useSceneStore.getState().selection;
+            if (active && (selection?.projectId !== projectId || selection.sceneId !== active.scene.id)) {
+                selectScene(projectId, active.scene.id);
+            }
+        });
+    }, [projectId, timeline, selectScene]);
+
     useSceneKeyboard({
         sceneIds: keyboardScenes.map(
             (scene) => scene.id
@@ -101,14 +140,10 @@ export default function EditorPage() {
             Boolean(project) &&
             pendingDeleteId === null,
 
-        onSelectScene: (sceneId) => {
-            if (project) {
-                selectScene(project.id, sceneId);
-            }
-        },
+        onSelectScene: handleSelectScene,
     });
 
-    if (!project) {
+    if (!project || !config) {
         return (
             <div className="editor-project-error">
                 <h2>Project not found</h2>
@@ -120,7 +155,7 @@ export default function EditorPage() {
         );
     }
 
-    const config = project.config;
+
 
     const scenes: SidebarScene[] =
     config.scenes.map((scene) => ({
@@ -164,21 +199,11 @@ export default function EditorPage() {
             (scene) => scene.id === activeSceneId
         );
 
-    const activeBackground = resolveBackground(
-        config.settings.background,
-        selectedSceneConfig?.background
-    );
 
     const pendingDeleteScene =
         config.scenes.find(
             (scene) => scene.id === pendingDeleteId
         );
-
-    const handleSelectScene = (
-        sceneId: string
-    ) => {
-        selectScene(project.id, sceneId);
-    };
 
     const handleAddScene = () => {
         try {
@@ -363,15 +388,10 @@ export default function EditorPage() {
 
                 preview={
                     <PreviewWorkspace
+                        projectId={project.id}
+                        config={config}
                         sceneName={selectedScene?.name}
-                        durationInSeconds={
-                            selectedScene?.durationInSeconds ?? 0
-                        }
-                        width={config.settings.width}
-                        height={config.settings.height}
-                        fps={config.settings.fps}
-                        background={activeBackground}
-                    />
+                     />
                 }
 
                 inspector={
@@ -389,7 +409,8 @@ export default function EditorPage() {
 
                 timeline={
                     <TimelinePanel
-                        scenes={scenes}
+                        timeline={timeline}
+                        fps={config.settings.fps}
                         selectedSceneId={activeSceneId}
                         onSelectScene={handleSelectScene}
                     />

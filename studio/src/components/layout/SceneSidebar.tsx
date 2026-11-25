@@ -97,6 +97,8 @@ export default function SceneSidebar({
         )}:${String(remaining).padStart(2, "0")}`;
     };
 
+    const selectedIndex = scenes.findIndex((scene) => scene.id === selectedSceneId);
+
     // Keep selected scene visible
     useEffect(() => {
         const list = listRef.current;
@@ -119,7 +121,7 @@ export default function SceneSidebar({
             list.scrollTop +=
                 cardRect.bottom - listRect.bottom + 4;
         }
-    }, [selectedSceneId, scenes]);
+    }, [selectedSceneId, selectedIndex]);
 
     // Keyboard navigation
     const handleSceneKeyDown = (

@@ -1,4 +1,5 @@
 
+import { memo } from "react";
 import { AbsoluteFill } from "remotion";
 
 import { BRAND } from "../config/brand";
@@ -13,9 +14,10 @@ type SceneRendererProps = {
   defaultBackground: BackgroundConfig;
 };
 
-export const SceneRenderer: React.FC<
-  SceneRendererProps
-> = ({ scene, defaultBackground }) => {
+export const SceneRenderer = memo(function SceneRenderer({
+  scene,
+  defaultBackground,
+}: SceneRendererProps) {
   const background =
     scene.background ?? defaultBackground;
 
@@ -27,7 +29,6 @@ export const SceneRenderer: React.FC<
         backgroundColor: background.color,
       }}
     >
-      {/* Scene background */}
       {background.type === "grid" && (
         <GridBackground
           color={background.color}
@@ -37,7 +38,6 @@ export const SceneRenderer: React.FC<
         />
       )}
 
-      {/* Render all scene elements */}
       {scene.elements.map((element) => (
         <ElementRenderer
           key={element.id}
@@ -46,4 +46,4 @@ export const SceneRenderer: React.FC<
       ))}
     </AbsoluteFill>
   );
-};
+});

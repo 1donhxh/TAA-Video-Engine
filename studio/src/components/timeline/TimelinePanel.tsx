@@ -1,4 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import {
+    useEffect,
+    useRef,
+    useState,
+} from "react";
+
+import type {
+    PointerEvent as ReactPointerEvent,
+    KeyboardEvent as ReactKeyboardEvent,
+    RefObject,
+} from "react";
 
 import {
     Film,
@@ -7,25 +17,388 @@ import {
     AudioLines,
     ZoomIn,
     ZoomOut,
+    LocateFixed,
 } from "lucide-react";
 
 import Panel from "../ui/Panel";
 import IconButton from "../ui/IconButton";
 
-import type { SidebarScene } from "../layout/SceneSidebar";
+import type { TimelineScene } from "@engine/types/scene";
+
+import { usePlaybackStore } from "../../store/playbackStore";
+import { playerController } from "../../store/playerController";
 
 type TimelinePanelProps = {
-    scenes: SidebarScene[];
+    timeline: TimelineScene[];
+    fps: number;
     selectedSceneId: string | null;
     onSelectScene: (id: string) => void;
 };
 
+type PlayheadProps = {
+    fps: number;
+    scale: number;
+    followPlayback: boolean;
+    isScrubbing: boolean;
+    scrollRef: RefObject<HTMLDivElement | null>;
+};
+
+function formatTime(seconds: number) {
+    const safeSeconds = Math.max(0, seconds);
+
+    const minutes = Math.floor(safeSeconds / 60);
+    const remaining = Math.floor(safeSeconds % 60);
+
+    return `${String(minutes).padStart(2, "0")}:${String(
+        remaining
+    ).padStart(2, "0")}`;
+}
+
+function Playhead({
+    fps,
+    scale,
+    followPlayback,
+    isScrubbing,
+    scrollRef,
+}: PlayheadProps) {
+    const frame = usePlaybackStore(
+        (state) => state.currentFrame
+    );
+
+    const isPlaying = usePlaybackStore(
+        (state) => state.status === "playing"
+    );
+
+    const playheadRef = useRef<HTMLDivElement>(null);
+
+    const position = (frame / fps) * scale;
+
+    useEffect(() => {
+        if (
+            !followPlayback ||
+            !isPlaying ||
+            isScrubbing
+        ) {
+            return;
+        }
+
+        const container = scrollRef.current;
+        const playhead = playheadRef.current;
+
+        if (!container || !playhead) return;
+
+        const containerRect =
+            container.getBoundingClientRect();
+
+        const playheadRect =
+            playhead.getBoundingClientRect();
+
+        const labels = container.querySelector(
+            ".timeline-labels"
+        );
+
+        const labelWidth =
+            labels?.getBoundingClientRect().width ?? 0;
+
+        const visibleLeft =
+            containerRect.left + labelWidth;
+
+        const visibleRight =
+            containerRect.left + container.clientWidth;
+
+        const availableWidth =
+            visibleRight - visibleLeft;
+
+        if (availableWidth <= 0) return;
+
+        const margin = Math.min(
+            40,
+            availableWidth / 4
+        );
+
+        if (playheadRect.left > visibleRight - margin) {
+            container.scrollLeft +=
+                playheadRect.left -
+                visibleRight +
+                margin;
+        } else if (
+            playheadRect.left < visibleLeft
+        ) {
+            container.scrollLeft +=
+                playheadRect.left -
+                visibleLeft -
+                margin;
+        }
+    }, [
+        position,
+        followPlayback,
+        isPlaying,
+        isScrubbing,
+        scrollRef,
+    ]);
+
+    return (
+        <div
+            ref={playheadRef}
+            className="timeline-playhead"
+            style={{ left: position }}
+            aria-hidden="true"
+        />
+    );
+}
+
+function TimelineTimeDisplay({
+    fps,
+    totalDuration,
+}: {
+    fps: number;
+    totalDuration: number;
+}) {
+    const seconds = usePlaybackStore(
+        (state) =>
+            Math.floor(state.currentFrame / fps)
+    );
+
+    return (
+        <span className="timeline-duration">
+            {formatTime(seconds)} /{" "}
+            {formatTime(totalDuration)}
+        </span>
+    );
+}
+
+type TimelineRulerProps = {
+    fps: number;
+    pixelsPerSecond: number;
+    totalFrames: number;
+    ticks: number[];
+    onScrubbingChange: (value: boolean) => void;
+};
+
+function TimelineRuler({
+    fps,
+    pixelsPerSecond,
+    totalFrames,
+    ticks,
+    onScrubbingChange,
+}: TimelineRulerProps) {
+    const currentFrame = usePlaybackStore(
+        (state) => state.currentFrame
+    );
+
+    const projectId = usePlaybackStore(
+        (state) => state.projectId
+    );
+
+    const hasError = usePlaybackStore(
+        (state) => state.status === "error"
+    );
+
+    const activePointer = useRef<number | null>(
+        null
+    );
+
+    const lastFrame = Math.max(
+        0,
+        totalFrames - 1
+    );
+
+    const disabled =
+        !projectId ||
+        hasError ||
+        totalFrames <= 1;
+
+    const seekToFrame = (frame: number) => {
+        if (disabled) return;
+
+        const safeFrame = Math.max(
+            0,
+            Math.min(lastFrame, Math.round(frame))
+        );
+
+        playerController.seekToFrame(safeFrame);
+    };
+
+    const seekFromPointer = (
+        event: ReactPointerEvent<HTMLDivElement>
+    ) => {
+        const rect =
+            event.currentTarget.getBoundingClientRect();
+
+        const x = event.clientX - rect.left;
+
+        const seconds = x / pixelsPerSecond;
+
+        seekToFrame(seconds * fps);
+    };
+
+    const handlePointerDown = (
+        event: ReactPointerEvent<HTMLDivElement>
+    ) => {
+        if (
+            disabled ||
+            event.button !== 0 ||
+            activePointer.current !== null
+        ) {
+            return;
+        }
+
+        event.preventDefault();
+
+        event.currentTarget.focus({
+            preventScroll: true,
+        });
+
+        activePointer.current = event.pointerId;
+
+        event.currentTarget.setPointerCapture(
+            event.pointerId
+        );
+
+        onScrubbingChange(true);
+
+        playerController.pause();
+
+        seekFromPointer(event);
+    };
+
+    const handlePointerMove = (
+        event: ReactPointerEvent<HTMLDivElement>
+    ) => {
+        if (
+            activePointer.current !== event.pointerId
+        ) {
+            return;
+        }
+
+        seekFromPointer(event);
+    };
+
+    const finishScrubbing = (
+        event: ReactPointerEvent<HTMLDivElement>
+    ) => {
+        if (
+            activePointer.current !== event.pointerId
+        ) {
+            return;
+        }
+
+        activePointer.current = null;
+
+        if (
+            event.currentTarget.hasPointerCapture(
+                event.pointerId
+            )
+        ) {
+            event.currentTarget.releasePointerCapture(
+                event.pointerId
+            );
+        }
+
+        onScrubbingChange(false);
+    };
+
+    const handleKeyDown = (
+        event: ReactKeyboardEvent<HTMLDivElement>
+    ) => {
+        if (disabled) return;
+
+        let targetFrame: number;
+
+        const frameStep = event.shiftKey
+            ? Math.max(1, Math.round(fps))
+            : 1;
+
+        switch (event.key) {
+            case "ArrowLeft":
+                targetFrame =
+                    currentFrame - frameStep;
+                break;
+
+            case "ArrowRight":
+                targetFrame =
+                    currentFrame + frameStep;
+                break;
+
+            case "Home":
+                targetFrame = 0;
+                break;
+
+            case "End":
+                targetFrame = lastFrame;
+                break;
+
+            default:
+                return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        playerController.pause();
+
+        seekToFrame(targetFrame);
+    };
+
+    return (
+        <div
+            className={`timeline-ruler timeline-ruler--interactive ${
+                disabled
+                    ? "timeline-ruler--disabled"
+                    : ""
+            }`}
+            role="slider"
+            tabIndex={disabled ? -1 : 0}
+            aria-label="Timeline playback position"
+            aria-valuemin={0}
+            aria-valuemax={lastFrame}
+            aria-valuenow={Math.min(
+                currentFrame,
+                lastFrame
+            )}
+            aria-valuetext={`${(
+                currentFrame / fps
+            ).toFixed(2)} seconds`}
+            aria-disabled={disabled}
+            aria-orientation="horizontal"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={finishScrubbing}
+            onPointerCancel={finishScrubbing}
+            onLostPointerCapture={finishScrubbing}
+            onKeyDown={handleKeyDown}
+        >
+            {ticks.map((tick) => (
+                <div
+                    key={tick}
+                    className="timeline-tick"
+                    style={{
+                        left:
+                            tick * pixelsPerSecond,
+                    }}
+                >
+                    <span>
+                        {formatTime(tick)}
+                    </span>
+                </div>
+            ))}
+        </div>
+    );
+}
+
 export default function TimelinePanel({
-    scenes,
+    timeline,
+    fps,
     selectedSceneId,
     onSelectScene,
 }: TimelinePanelProps) {
     const [zoom, setZoom] = useState(1);
+
+    const [followPlayback, setFollowPlayback] =
+        useState(true);
+
+    const [isScrubbing, setIsScrubbing] =
+        useState(false);
 
     const timelineScrollRef =
         useRef<HTMLDivElement>(null);
@@ -33,8 +406,43 @@ export default function TimelinePanel({
     const selectedBlockRef =
         useRef<HTMLButtonElement>(null);
 
-    // Automatically scroll to the selected scene
+    const totalFrames =
+        timeline[timeline.length - 1]?.endFrame ?? 0;
+
+    const totalDuration = totalFrames / fps;
+
+    const pixelsPerSecond = 20 * zoom;
+
+    const timelineWidth = Math.max(
+        300,
+        totalDuration * pixelsPerSecond
+    );
+
+    const tickInterval = zoom >= 2 ? 2 : 5;
+
+    const ticks = Array.from(
+        {
+            length:
+                Math.floor(
+                    totalDuration / tickInterval
+                ) + 1,
+        },
+        (_, index) => index * tickInterval
+    );
+
+    // Scroll to a selected scene when not playing
+    // or actively scrubbing.
     useEffect(() => {
+        const playback =
+            usePlaybackStore.getState();
+
+        if (
+            playback.status === "playing" ||
+            isScrubbing
+        ) {
+            return;
+        }
+
         const container = timelineScrollRef.current;
         const block = selectedBlockRef.current;
 
@@ -46,8 +454,9 @@ export default function TimelinePanel({
         const blockRect =
             block.getBoundingClientRect();
 
-        const labels =
-            container.querySelector(".timeline-labels");
+        const labels = container.querySelector(
+            ".timeline-labels"
+        );
 
         const labelWidth =
             labels?.getBoundingClientRect().width ?? 0;
@@ -66,70 +475,20 @@ export default function TimelinePanel({
         if (blockRect.left < visibleLeft) {
             container.scrollLeft +=
                 blockRect.left - visibleLeft - 8;
-        } else if (blockRect.right > visibleRight) {
+        } else if (
+            blockRect.right > visibleRight
+        ) {
             container.scrollLeft +=
                 blockRect.width > availableWidth
                     ? blockRect.left - visibleLeft
                     : blockRect.right - visibleRight + 8;
         }
-    }, [selectedSceneId, scenes, zoom]);
-
-    // Calculate scene positions
-    let elapsed = 0;
-
-    const timelineScenes = scenes.map((scene) => {
-        const start = elapsed;
-
-        elapsed += scene.durationInSeconds;
-
-        return {
-            ...scene,
-            start,
-            end: elapsed,
-        };
-    });
-
-    // Calculate timeline dimensions
-    const totalDuration = elapsed;
-
-    const pixelsPerSecond = 20 * zoom;
-
-    const timelineWidth = Math.max(
-        300,
-        totalDuration * pixelsPerSecond
-    );
-
-    // Determine selected scene
-    const selectedScene = timelineScenes.find(
-        (scene) => scene.id === selectedSceneId
-    );
-
-    const playhead = selectedScene?.start ?? 0;
-
-    // Generate timeline ruler ticks
-    const tickInterval = zoom >= 2 ? 2 : 5;
-
-    const ticks = Array.from(
-        {
-            length:
-                Math.floor(
-                    totalDuration / tickInterval
-                ) + 1,
-        },
-        (_, index) => index * tickInterval
-    );
-
-    // Format seconds as MM:SS
-    const formatTime = (seconds: number) => {
-        const minutes = Math.floor(seconds / 60);
-
-        const remaining = Math.floor(seconds % 60);
-
-        return `${String(minutes).padStart(
-            2,
-            "0"
-        )}:${String(remaining).padStart(2, "0")}`;
-    };
+    }, [
+        selectedSceneId,
+        timeline,
+        zoom,
+        isScrubbing,
+    ]);
 
     return (
         <Panel
@@ -137,10 +496,26 @@ export default function TimelinePanel({
             className="timeline-panel"
             actions={
                 <div className="timeline-toolbar">
-                    <span className="timeline-duration">
-                        {formatTime(playhead)} /{" "}
-                        {formatTime(totalDuration)}
-                    </span>
+                    <TimelineTimeDisplay
+                        fps={fps}
+                        totalDuration={totalDuration}
+                    />
+
+                    <IconButton
+                        icon={<LocateFixed size={16} />}
+                        label={
+                            followPlayback
+                                ? "Disable follow playback"
+                                : "Enable follow playback"
+                        }
+                        active={followPlayback}
+                        aria-pressed={followPlayback}
+                        onClick={() =>
+                            setFollowPlayback(
+                                (value) => !value
+                            )
+                        }
+                    />
 
                     <IconButton
                         icon={<ZoomOut size={16} />}
@@ -211,34 +586,39 @@ export default function TimelinePanel({
 
                     {/* Timeline content */}
                     <div
-                        className="timeline-content"
+                        className={`timeline-content ${
+                            isScrubbing
+                                ? "timeline-content--scrubbing"
+                                : ""
+                        }`}
                         style={{
                             width: timelineWidth,
                         }}
                     >
-                        {/* Time ruler */}
-                        <div className="timeline-ruler">
-                            {ticks.map((tick) => (
-                                <div
-                                    key={tick}
-                                    className="timeline-tick"
-                                    style={{
-                                        left:
-                                            tick *
-                                            pixelsPerSecond,
-                                    }}
-                                >
-                                    <span>
-                                        {formatTime(tick)}
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
+                        {/* Interactive time ruler */}
+                        <TimelineRuler
+                            fps={fps}
+                            pixelsPerSecond={
+                                pixelsPerSecond
+                            }
+                            totalFrames={totalFrames}
+                            ticks={ticks}
+                            onScrubbingChange={
+                                setIsScrubbing
+                            }
+                        />
 
                         {/* Video track */}
                         <div className="timeline-track">
-                            {timelineScenes.map(
-                                (scene, index) => (
+                            {timeline.map(
+                                (
+                                    {
+                                        scene,
+                                        startFrame,
+                                        durationInFrames,
+                                    },
+                                    index
+                                ) => (
                                     <button
                                         key={scene.id}
                                         ref={
@@ -252,9 +632,9 @@ export default function TimelinePanel({
                                             scene.id ===
                                             selectedSceneId
                                         }
-                                        aria-label={
-                                            `Scene ${index + 1}: ${scene.name}`
-                                        }
+                                        aria-label={`Scene ${
+                                            index + 1
+                                        }: ${scene.name}`}
                                         className={`timeline-scene ${
                                             scene.id ===
                                             selectedSceneId
@@ -263,11 +643,13 @@ export default function TimelinePanel({
                                         }`}
                                         style={{
                                             left:
-                                                scene.start *
+                                                (startFrame /
+                                                    fps) *
                                                 pixelsPerSecond,
 
                                             width:
-                                                scene.durationInSeconds *
+                                                (durationInFrames /
+                                                    fps) *
                                                 pixelsPerSecond,
                                         }}
                                         onClick={() =>
@@ -275,7 +657,10 @@ export default function TimelinePanel({
                                                 scene.id
                                             )
                                         }
-                                        title={`${scene.name} — ${scene.durationInSeconds}s`}
+                                        title={`${scene.name} - ${(
+                                            durationInFrames /
+                                            fps
+                                        ).toFixed(2)}s`}
                                     >
                                         <span>
                                             {index + 1}.{" "}
@@ -308,13 +693,16 @@ export default function TimelinePanel({
                         </div>
 
                         {/* Timeline playhead */}
-                        <div
-                            className="timeline-playhead"
-                            style={{
-                                left:
-                                    playhead *
-                                    pixelsPerSecond,
-                            }}
+                        <Playhead
+                            fps={fps}
+                            scale={pixelsPerSecond}
+                            followPlayback={
+                                followPlayback
+                            }
+                            isScrubbing={isScrubbing}
+                            scrollRef={
+                                timelineScrollRef
+                            }
                         />
                     </div>
                 </div>

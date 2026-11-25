@@ -177,3 +177,123 @@
         0 50%
     );
 }
+
+/* ========================================
+   Phase 8.5.6 — Interactive Timeline
+   ======================================== */
+
+.timeline-ruler--interactive {
+    cursor: ew-resize;
+    touch-action: none;
+
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.timeline-ruler--interactive:hover {
+    background: var(--surface);
+}
+
+.timeline-ruler--interactive:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+
+.timeline-ruler--interactive .timeline-tick {
+    pointer-events: none;
+}
+
+.timeline-ruler--disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.timeline-content--scrubbing {
+    cursor: ew-resize;
+
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.timeline-content--scrubbing .timeline-ruler {
+    cursor: grabbing;
+}
+
+/* Playhead */
+
+.timeline-playhead {
+    width: 2px;
+    z-index: 4;
+
+    pointer-events: none;
+}
+
+.timeline-playhead::before {
+    top: 0;
+    left: -6px;
+
+    width: 14px;
+    height: 14px;
+
+    background: var(--primary);
+
+    clip-path: polygon(
+        0 0,
+        100% 0,
+        100% 55%,
+        50% 100%,
+        0 55%
+    );
+}
+
+.timeline-content--scrubbing .timeline-playhead {
+    box-shadow: 0 0 5px var(--primary);
+}
+
+/* Keep track labels above the playhead */
+
+.timeline-labels {
+    z-index: 5;
+}
+
+/* Timeline scrolling */
+
+.timeline-scroll {
+    scroll-behavior: auto;
+    overscroll-behavior-x: contain;
+
+    scrollbar-width: thin;
+    scrollbar-color:
+        var(--surface-elevated)
+        var(--background);
+}
+
+/* Timeline toolbar */
+
+.timeline-toolbar {
+    min-width: 0;
+    gap: 6px;
+}
+
+.timeline-duration {
+    font-family: monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+.timeline-zoom {
+    min-width: 36px;
+}
+
+@media (max-width: 600px) {
+    .timeline-toolbar {
+        gap: 2px;
+    }
+
+    .timeline-duration {
+        font-size: 10px;
+    }
+
+    .timeline-zoom {
+        min-width: 28px;
+    }
+}

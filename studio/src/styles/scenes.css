@@ -504,3 +504,49 @@
         margin-left: 0;
     }
 }
+
+/* Scene sidebar scrolling corrections */
+
+.editor-sidebar {
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.editor-sidebar .ui-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.editor-sidebar .ui-panel-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.scene-list {
+    flex: 1 1 0;
+    min-height: 0;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    touch-action: pan-y;
+    overscroll-behavior-y: contain;
+
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
+}
+
+.scene-list > * {
+    flex-shrink: 0;
+}
+
+.scene-card {
+    touch-action: pan-y;
+}
