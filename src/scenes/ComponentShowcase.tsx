@@ -34,7 +34,7 @@ export const ComponentShowcase: React.FC = () => {
       </div>
 
       {/* Scene 1: Introduction */}
-      <Sequence from={0} durationInFrames={90}>
+      <Sequence durationInFrames={90}>
         <AbsoluteFill
           style={{
             alignItems: "center",

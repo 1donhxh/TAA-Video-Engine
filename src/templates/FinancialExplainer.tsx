@@ -39,7 +39,7 @@ export const FinancialExplainer: React.FC<
     <GridBackground />
 
     {/* Scene 1: Hook */}
-      <Sequence from={0} durationInFrames={120}>
+      <Sequence durationInFrames={120}>
         <AbsoluteFill style={sceneStyle}>
           <AnimatedText
             text={title}

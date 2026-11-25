@@ -33,7 +33,7 @@ export const DidYouKnow: React.FC<DidYouKnowProps> = ({
       <GridBackground />
 
       {/* Scene 1: Hook */}
-      <Sequence from={0} durationInFrames={120}>
+      <Sequence durationInFrames={120}>
         <AbsoluteFill style={sceneStyle}>
           <AnimatedText
             text="DID YOU KNOW?"
