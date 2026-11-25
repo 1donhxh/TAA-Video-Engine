@@ -13,6 +13,7 @@ type CaptionsProps = {
   bottom?: number;
   color?: string;
   highlightColor?: string;
+  boxed?: boolean;
 };
 
 export const Captions: React.FC<CaptionsProps> = ({
@@ -21,9 +22,11 @@ export const Captions: React.FC<CaptionsProps> = ({
   bottom = 120,
   color = BRAND.colors.black,
   highlightColor = "#D49B00",
+  boxed = false,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
+  const captionSize = boxed ? Math.max(fontSize, Math.min(width, height) * 0.085) : fontSize;
 
   const currentTime = frame / fps;
 
@@ -41,10 +44,10 @@ export const Captions: React.FC<CaptionsProps> = ({
     <div
       style={{
         position: "absolute",
-        bottom,
+        bottom: boxed ? Math.min(bottom, height * 0.15) : bottom,
         left: "50%",
         transform: "translateX(-50%)",
-        width: "85%",
+        width: boxed ? "92%" : "85%",
         display: "flex",
         flexWrap: "wrap",
         justifyContent: "center",
@@ -52,7 +55,7 @@ export const Captions: React.FC<CaptionsProps> = ({
         columnGap: 10,
         rowGap: 4,
         fontFamily: BRAND.fonts.heading,
-        fontSize,
+        fontSize: captionSize,
         fontWeight: 900,
         lineHeight: 1.3,
         textAlign: "center",
@@ -69,9 +72,15 @@ export const Captions: React.FC<CaptionsProps> = ({
           <span
             key={`${word.start}-${index}`}
             style={{
-              color: isActive
-                ? highlightColor
-                : color,
+              color: boxed ? "#FFFFFF" : isActive ? highlightColor : color,
+              ...(boxed && {
+                maxWidth: "100%",
+                boxSizing: "border-box",
+                overflowWrap: "anywhere",
+                backgroundColor: "#101827",
+                padding: "0.16em 0.4em",
+                borderRadius: "0.18em",
+              }),
             }}
           >
             {word.text}

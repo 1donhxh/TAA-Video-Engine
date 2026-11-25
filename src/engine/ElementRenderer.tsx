@@ -24,7 +24,8 @@ export const ElementRenderer: React.FC<
   ElementRendererProps
 > = ({ element }) => {
   const frame = useCurrentFrame();
-  const start = element.start ?? 0;
+  const clipStart = element.start ?? 0;
+  const start = clipStart - (element.animationOffset ?? 0);
 
   const renderElement = () => {
     switch (element.type) {
@@ -74,7 +75,7 @@ export const ElementRenderer: React.FC<
         return (
           <Img
             src={
-              /^https?:\/\//.test(element.src)
+              /^(https?:\/\/|data:image\/(png|jpeg|webp);base64,)/i.test(element.src)
                 ? element.src
                 : staticFile(element.src)
             }
@@ -154,17 +155,18 @@ export const ElementRenderer: React.FC<
 
   return (
     <div
+      data-scene-element={element.id}
       style={{
         position: "absolute",
         left: `${element.position.x}%`,
         top: `${element.position.y}%`,
-        transform: "translate(-50%, -50%)",
+        transform: `translate(-50%, -50%) rotate(${element.transform?.rotation ?? 0}deg) scale(${element.transform?.scale ?? 1})`,
         zIndex: element.zIndex ?? 1,
         width:
           element.type === "text"
             ? element.width ?? "85%"
             : "max-content",
-        visibility: frame < start ? "hidden" : "visible",
+        visibility: frame < clipStart || (element.end !== undefined && frame >= element.end) ? "hidden" : "visible",
       }}
     >
       {renderElement()}

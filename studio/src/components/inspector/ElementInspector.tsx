@@ -1,0 +1,184 @@
+import { useState } from "react";
+import type { ReactNode } from "react";
+import { BRAND } from "@engine/config/brand";
+import type { SceneElement } from "@engine/types/scene";
+import Panel from "../ui/Panel";
+import NumberField from "../ui/NumberField";
+import type { ElementUpdate } from "../../types/element";
+import { getElementDisplayName } from "../../utils/elementFactory";
+import { readElementImage } from "../../utils/readElementImage";
+
+type Props = {
+    element: SceneElement;
+    sceneFrames: number;
+    compositionWidth: number;
+    onChange: (changes: ElementUpdate) => void;
+    onBack: () => void;
+};
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+    return <section className="inspector-section"><h3>{title}</h3>{children}</section>;
+}
+
+export default function ElementInspector({ element, sceneFrames, compositionWidth, onChange, onBack }: Props) {
+    const [imageError, setImageError] = useState("");
+    const [loadingImage, setLoadingImage] = useState(false);
+    const scale = element.transform?.scale ?? 1;
+    const rotation = element.transform?.rotation ?? 0;
+    const legacyRotation = "rotation" in element ? element.rotation ?? 0 : 0;
+    const maxStart = Math.min(sceneFrames, element.end ?? sceneFrames) - 1;
+
+    const number = (label: string, value: number, min: number, max: number, commit: (value: number) => void, step = 1) => (
+        <NumberField label={label} value={value} min={Math.min(min, value)} max={Math.max(max, value)} step={step}
+            disabled={element.locked} onChange={(next) => { if (next !== value) commit(next); }} />
+    );
+    const text = (label: string, value: string, commit: (value: string) => void) => (
+        <label><span>{label}</span><input type="text" value={value}
+            onChange={(event) => commit(event.target.value)} /></label>
+    );
+    const color = (label: string, value: string, commit: (value: string) => void) => (
+        <label><span>{label}</span><input type="color"
+            value={/^#[0-9a-f]{6}$/i.test(value) ? value : "#000000"}
+            onChange={(event) => commit(event.target.value)} /></label>
+    );
+    const select = <T extends string>(label: string, value: T, options: readonly T[], commit: (value: T) => void) => (
+        <label><span>{label}</span><select value={value} onChange={(event) => {
+            const option = options.find((item) => item === event.target.value);
+            if (option !== undefined) commit(option);
+        }}>
+            {options.map((option) => <option key={option} value={option}>{option}</option>)}
+        </select></label>
+    );
+    const width = (fallback: number) => number("Width (px)", element.width ?? fallback, 1, 4096, (value) => onChange({ width: value }));
+    const timing = (duration: number) => number("Animation duration (frames)", duration, 1, 3600,
+        (value) => onChange({ duration: Math.round(value) }));
+
+    const details = () => {
+        switch (element.type) {
+            case "text":
+                return <Section title="Text">
+                    <label><span>Content</span><textarea value={element.text}
+                        onChange={(event) => onChange({ text: event.target.value })} /></label>
+                    {width(compositionWidth * 0.85)}
+                    {number("Font size (px)", element.fontSize ?? 60, 1, 300, (fontSize) => onChange({ fontSize }))}
+                    {number("Font weight", element.fontWeight ?? 800, 100, 900, (fontWeight) => onChange({ fontWeight }), 100)}
+                    {color("Text color", element.color ?? BRAND.colors.black, (value) => onChange({ color: value }))}
+                    {select("Alignment", element.align ?? "center", ["left", "center", "right"], (align) => onChange({ align }))}
+                    {select("Entrance animation", element.animation ?? "slide", ["fade", "slide", "scale"], (animation) => onChange({ animation }))}
+                    {timing(element.duration ?? 20)}
+                </Section>;
+            case "shape":
+                return <Section title="Shape">
+                    {width(200)}
+                    {number("Height (px)", element.height ?? (element.shape === "line" ? 5 : element.width ?? 200),
+                        1, 4096, (height) => onChange({ height }))}
+                    {element.shape !== "circle" && number("Corner radius (px)", element.borderRadius ?? 0, 0, 999,
+                        (borderRadius) => onChange({ borderRadius }))}
+                    {color("Fill", element.color ?? BRAND.colors.yellow, (value) => onChange({ color: value }))}
+                    {timing(element.duration ?? 20)}
+                </Section>;
+            case "image":
+                return <Section title="Image">
+                    <label><span>Replace image</span><input type="file" accept="image/png,image/jpeg,image/webp" disabled={loadingImage}
+                        onChange={async (event) => {
+                            const file = event.currentTarget.files?.[0];
+                            event.currentTarget.value = "";
+                            if (!file) return;
+                            setImageError("");
+                            setLoadingImage(true);
+                            try {
+                                onChange({ src: await readElementImage(file) });
+                            } catch (error) {
+                                setImageError(error instanceof Error ? error.message : "Unable to load the image.");
+                            } finally {
+                                setLoadingImage(false);
+                            }
+                        }} /></label>
+                    {imageError && <p role="alert" className="number-field-error">{imageError}</p>}
+                    {width(300)}
+                    {number("Height (px, 0 = auto)", element.height ?? 0, 0, 4096, (height) => onChange({ height: height || undefined }))}
+                    {number("Opacity (%)", (element.opacity ?? 1) * 100, 0, 100, (opacity) => onChange({ opacity: opacity / 100 }))}
+                    {timing(element.duration ?? 20)}
+                </Section>;
+            case "counter":
+                return <Section title="Counter">
+                    {number("From", element.from ?? 0, -1e9, 1e9, (from) => onChange({ from }), 0.01)}
+                    {number("To", element.to, -1e9, 1e9, (to) => onChange({ to }), 0.01)}
+                    {number("Decimal places", element.decimals ?? 0, 0, 10, (decimals) => onChange({ decimals: Math.round(decimals) }))}
+                    {number("Font size (px)", element.fontSize ?? 150, 1, 300, (fontSize) => onChange({ fontSize }))}
+                    {text("Prefix", element.prefix ?? "", (prefix) => onChange({ prefix }))}
+                    {text("Suffix", element.suffix ?? "", (suffix) => onChange({ suffix }))}
+                    {color("Text color", element.color ?? BRAND.colors.red, (value) => onChange({ color: value }))}
+                    {timing(element.duration ?? 40)}
+                </Section>;
+            case "mascot":
+                return <Section title="Mascot">
+                    {select("Pose", element.pose ?? "idle", ["idle", "thinking", "surprised", "eureka", "explaining", "pointing"],
+                        (pose) => onChange({ pose }))}
+                    {select("Animation", element.animation ?? "idle", ["none", "idle", "bounce", "entrance"],
+                        (animation) => onChange({ animation }))}
+                    {select("Facing", element.facing ?? "right", ["left", "right"], (facing) => onChange({ facing }))}
+                    {number("Size (px)", element.size ?? 150, 1, 4096, (size) => onChange({ size }))}
+                    <label><span>Glasses</span><input type="checkbox" checked={element.glasses ?? true}
+                        onChange={(event) => onChange({ glasses: event.target.checked })} /></label>
+                    <label><span>Lightbulb</span><input type="checkbox" checked={element.pose === "eureka" || Boolean(element.lightbulb)}
+                        disabled={element.pose === "eureka"}
+                        onChange={(event) => onChange({ lightbulb: event.target.checked })} /></label>
+                </Section>;
+            case "credit-card":
+                return <Section title="Credit card">
+                    {width(520)}
+                    {text("Bank name", element.bankName ?? "EXAMPLE BANK", (bankName) => onChange({ bankName }))}
+                    {text("Cardholder", element.cardholder ?? "CARDHOLDER", (cardholder) => onChange({ cardholder }))}
+                    {text("Last four digits", element.lastFour ?? "2048", (lastFour) => onChange({ lastFour: lastFour.replace(/\D/g, "").slice(0, 4) }))}
+                    {color("Card color", element.color ?? BRAND.colors.navy, (value) => onChange({ color: value }))}
+                    {color("Accent color", element.accentColor ?? BRAND.colors.yellow, (accentColor) => onChange({ accentColor }))}
+                </Section>;
+            case "bar-chart":
+                return <Section title="Bar chart">
+                    {text("Title", element.title ?? "", (title) => onChange({ title }))}
+                    {width(620)}
+                    {number("Height (px)", element.height ?? 450, 150, 4096, (height) => onChange({ height }))}
+                    {text("Prefix", element.prefix ?? "", (prefix) => onChange({ prefix }))}
+                    {text("Suffix", element.suffix ?? "", (suffix) => onChange({ suffix }))}
+                    {timing(element.duration ?? 40)}
+                    {element.data.map((bar, index) => {
+                        const editBar = (changes: Partial<typeof bar>) => onChange({
+                            data: element.data.map((item, itemIndex) => itemIndex === index ? { ...item, ...changes } : item),
+                        });
+                        return <div className="inspector-grid" key={index}>
+                            {text(`Bar ${index + 1} label`, bar.label, (label) => editBar({ label }))}
+                            {number(`Bar ${index + 1} value`, bar.value, 0, 1e9, (value) => editBar({ value }), 0.01)}
+                        </div>;
+                    })}
+                </Section>;
+        }
+    };
+
+    return <Panel title="Properties" className="properties-inspector">
+        <div className="inspector-selection">
+            <div><strong>{element.name || getElementDisplayName(element)}</strong>
+                <span>{element.locked ? "Layer locked" : "Element properties"}</span></div>
+            <button type="button" className="inspector-scene-button" onClick={onBack}>Scene</button>
+        </div>
+        <fieldset className="element-inspector-fields" disabled={element.locked}>
+            <Section title="Transform">
+                <div className="inspector-grid">
+                    {number("X (%)", element.position.x, 0, 100, (x) => onChange({ position: { ...element.position, x } }), 0.1)}
+                    {number("Y (%)", element.position.y, 0, 100, (y) => onChange({ position: { ...element.position, y } }), 0.1)}
+                    {number("Scale (%)", scale * 100, 10, 1000, (value) => onChange({ transform: { scale: value / 100, rotation } }))}
+                    {number("Rotation (°)", rotation + legacyRotation, -360, 360, (value) =>
+                        onChange({ transform: { scale, rotation: value - legacyRotation } }))}
+                </div>
+            </Section>
+            <Section title="Timing and layer">
+                {number("Start frame", element.start ?? 0, 0, maxStart, (start) => onChange({ start: Math.round(start) }))}
+                {number("End frame (exclusive)", element.end ?? sceneFrames,
+                    Math.min((element.start ?? 0) + 1, sceneFrames), sceneFrames,
+                    (end) => onChange({ end: Math.round(end) }))}
+                {number("Layer order", element.zIndex ?? 1, 0, 1000000, (zIndex) => onChange({ zIndex: Math.round(zIndex) }))}
+            </Section>
+            {details()}
+        </fieldset>
+    </Panel>;
+}

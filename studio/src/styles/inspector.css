@@ -278,3 +278,53 @@
 .inspector-section input:disabled {
     cursor: not-allowed;
 }
+.element-inspector-fields {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.element-inspector-fields textarea {
+    min-height: 64px;
+    resize: vertical;
+    padding: 7px;
+    color: var(--text);
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.element-inspector-fields input[type="file"] {
+    max-width: 100%;
+}
+
+.inspector-scene-button {
+    margin-left: auto;
+    padding: 4px 7px;
+    color: var(--text);
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.recorded-caption-editor,
+.recorded-caption-editor form {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+}
+
+.recorded-caption-editor select {
+    width: 100%;
+}
+
+.recorded-caption-editor textarea {
+    min-height: 64px;
+    resize: vertical;
+    padding: 7px;
+    color: var(--text);
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}

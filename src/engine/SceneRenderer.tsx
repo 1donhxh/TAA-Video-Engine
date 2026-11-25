@@ -23,6 +23,7 @@ export const SceneRenderer = memo(function SceneRenderer({
 
   return (
     <AbsoluteFill
+      data-scene-id={scene.id}
       style={{
         fontFamily: BRAND.fonts.heading,
         overflow: "hidden",
@@ -38,7 +39,7 @@ export const SceneRenderer = memo(function SceneRenderer({
         />
       )}
 
-      {scene.elements.map((element) => (
+      {scene.elements.filter((element) => !element.hidden).map((element) => (
         <ElementRenderer
           key={element.id}
           element={element}

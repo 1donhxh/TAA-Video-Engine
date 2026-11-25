@@ -5,6 +5,7 @@ import type { CaptionConfig } from "./audio";
 import type {
   AudioConfig,
   SoundEffectConfig,
+  RecordedNarration,
 } from "./audio";
 
 export type ElementPosition = {
@@ -14,10 +15,21 @@ export type ElementPosition = {
 
 export type BaseElement = {
   id: string;
+  name?: string;
+  locked?: boolean;
+  hidden?: boolean;
+  transform?: ElementTransform;
   position: ElementPosition;
   start?: number;
+  end?: number;
+  animationOffset?: number;
   zIndex?: number;
   width?: number;
+};
+
+export type ElementTransform = {
+  scale: number;
+  rotation: number;
 };
 
 export type TextElement = BaseElement & {
@@ -108,6 +120,7 @@ export type SceneConfig = {
   background?: BackgroundConfig;
   elements: SceneElement[];
   narration?: string;
+  recordedNarration?: RecordedNarration;
   timingMode?: "auto" | "fixed";
   minimumDuration?: number;
   narrationPadding?: number;

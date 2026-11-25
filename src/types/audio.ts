@@ -51,6 +51,8 @@ export type CaptionConfig = {
 export type MusicConfig = {
   enabled?: boolean;
   src?: string;
+  name?: string;
+  durationInSeconds?: number;
   volume?: number;
   duckingEnabled?: boolean;
   duckingVolume?: number;
@@ -65,6 +67,17 @@ export type SoundEffectConfig = {
   start?: number;
   volume?: number;
 };
+
+export type RecordedNarration = {
+  src: string;
+  name: string;
+  durationInSeconds: number;
+  trimIn?: number;
+  trimOut?: number;
+  captions?: CaptionCue[];
+};
+
+export type CaptionCue = { start: number; end: number; text: string };
 
 export type AudioConfig = {
   narration?: {

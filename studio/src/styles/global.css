@@ -37,6 +37,20 @@ button {
     cursor: pointer;
 }
 
+.project-storage-notice {
+    position: fixed;
+    z-index: 1100;
+    bottom: 12px;
+    left: 12px;
+    max-width: min(560px, calc(100vw - 24px));
+    margin: 0;
+    padding: 10px 14px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
 .app {
     min-height: 100vh;
     display: flex;

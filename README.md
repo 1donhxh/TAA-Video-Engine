@@ -438,7 +438,7 @@ Production projects support the following lifecycle statuses:
 
 Production projects maintain configuration files, metadata, rendering history, exported videos and quality reports.
 
-TAA Studio currently maintains its own in-memory project state. Integration with permanent production project storage will be implemented in a later phase.
+TAA Studio saves projects in the current browser. Integration with production project storage remains planned.
 
 ## TAA Studio
 
@@ -484,9 +484,7 @@ The project dashboard provides an interface for managing video projects.
 
 Projects are currently stored in application memory.
 
-Refreshing or closing the application may result in the loss of unsaved projects.
-
-Permanent storage, project recovery and autosave will be implemented in Phase 8.12.
+Projects are restored from browser storage when Studio opens.
 
 ## TAA Studio — Scene Management
 
@@ -555,7 +553,7 @@ The duration budget currently represents configured scene durations rather than 
 - Narration optimization is handled by the production engine.
 - Native drag-and-drop is primarily designed for desktop browsers.
 - Project changes are stored in memory.
-- Permanent saving and exporting will be connected in later development phases.
+- Browser-local saving is available. Production export remains planned.
 
 ## Testing
 
@@ -692,14 +690,11 @@ Passing automated technical checks does not guarantee that a video meets editori
 
 ### TAA Studio
 
-- Live Remotion playback is not yet connected.
-- Visual element editing is not yet implemented.
-- Canvas-based element manipulation is unavailable.
-- Interactive timeline scrubbing is not yet implemented.
+- Live Remotion playback and timeline scrubbing are available.
+- The Elements panel adds supported elements to scenes. Drag an element in the preview to move it, or open Layers to manage the active scene's elements.
 - Narration and caption editing are not yet implemented.
 - Audio management controls are incomplete.
-- Permanent project saving is unavailable.
-- Autosave and project recovery are unavailable.
+- Local projects are specific to the browser profile and Studio address, including its port.
 - Studio-based production and exporting are not yet implemented.
 - Backend integration is planned for a later phase.
 
@@ -724,12 +719,14 @@ Passing automated technical checks does not guarantee that a video meets editori
     - [ ] 8.4 — Scene Management (Final Testing)
     - [ ] 8.5 — Live Remotion Preview
     - [ ] 8.6 — Visual Element Library
-    - [ ] 8.7 — Drag-and-Drop Canvas
-    - [ ] 8.8 — Element Properties Inspector
-    - [ ] 8.9 — Interactive Timeline
-    - [ ] 8.10 — Narration and Caption Editor
-    - [ ] 8.11 — Audio Management
-    - [ ] 8.12 — Save, Load and Autosave
+        - [ ] 8.6.3 - Element Library Interface (implemented, browser verification pending)
+        - [x] 8.6.4 - Element Management (Layers panel confirmed in browser)
+    - [x] 8.7 - Canvas Editing (confirmed in Studio)
+    - [ ] 8.8 - Element Properties Inspector (implemented, browser verification pending)
+    - [ ] 8.9 - Interactive Timeline (clip editing, audio playback, and narration trimming confirmed in Studio)
+    - [ ] 8.10 - Narration and Caption Editor (SRT playback confirmed, manual editing added)
+    - [ ] 8.11 - Audio Management (custom music and fade controls added)
+    - [x] 8.12 - Save, Load and Autosave (autosave and reload verified in Studio)
     - [ ] 8.13 — Production and Export
     - [ ] 8.14 — Testing and Optimization
     - [ ] 8.15 — Version 2.0.0 Release
@@ -746,6 +743,110 @@ Passing automated technical checks does not guarantee that a video meets editori
 - [x] 8.4.8 — Scene Background Configuration
 - [x] 8.4.9 — Scene Sidebar Improvements
 - [ ] 8.4.10 — Regression Testing and Git Commit
+
+### Phase 8.6.3 - Element Library Interface
+
+Open **Elements** in the editor sidebar. Search or filter the registry by category and
+availability, then click an available card to add it to the active scene. You can also
+drag available non-image cards onto the preview. The **Image** card opens a file picker
+for PNG, JPEG, and WebP files up to 5 MB. Planned cards display **Coming Soon**.
+
+- Added the library panel, its styles, and a raster image reader. The registry lists 34
+  cards across six categories. Nine are available.
+- Connected the editor and preview drop target to the existing factory and project store.
+  New elements start at scene frame zero, receive unique IDs and the next layer order,
+  and are centered for click insertion or positioned using the preview bounds for drops.
+  A drop or image import is rejected if the active scene changes before insertion.
+- Extended the shared image renderer to read embedded PNG, JPEG, and WebP data.
+  Embedded images can round-trip through project JSON. Studio edits are held for the
+  browser's project storage through Phase 8.12.
+- The Studio type check, Studio production build, and Remotion bundle passed.
+  A Node smoke test verified card rendering, filters and keyword examples, all nine factory
+  types, planned and missing-image guards, unique IDs, layer order, scene updates, in-session
+  reopening, JSON round-tripping, and importing an existing project.
+- The lint command reports four existing `@remotion/from-0` errors in
+  `ComponentShowcase`, `ComparisonExplainer`, `DidYouKnow`, and `FinancialExplainer`.
+  The browser environment could not start an interactive test. Live drop behavior,
+  image playback, and timeline scrubbing still need browser verification.
+- After browser verification, continue with 8.6.4 for element selection and layer
+  management. The roadmap retains 8.7 for canvas editing, 8.8 for the inspector, and
+  8.9 for timeline work. Expanded visual types and reusable media build on these
+  milestones, and script, audio, saving, and export work map to 8.10 through 8.13.
+
+### Phase 8.6.4 - Element Management
+
+Select an element in the canvas or in **Layers**. Layers are listed from front to back.
+The panel supports renaming, duplicating, removing, reordering, locking, and hiding.
+Copy and Paste work within the current editor session, including across scenes. A locked
+layer is protected from canvas dragging, renaming, reordering, and removal until unlocked.
+Hidden layers stay in the scene and are skipped in the preview and render.
+
+### Phase 8.7 - Canvas Editing
+
+Select a layer in the preview or the Layers panel to see its outline. Click empty
+canvas space or press Escape with the canvas focused to clear the selection. With
+the canvas focused, arrow keys move the selected layer one video pixel. Hold Shift
+for ten-pixel steps or hold Shift while dragging to snap to a 5% grid. Use **Zoom**
+to inspect the canvas and scroll to pan when enlarged. Drag the square handle to
+resize proportionally from the center. Drag the round handle to rotate and hold Shift
+to snap to 15-degree angles. Handles appear on visible, unlocked layers.
+Ctrl-click (Windows) or Command-click (macOS) on the canvas or in Layers to toggle
+elements in the selection. Drag a selected element or nudge the selection with
+the arrow keys to move unlocked, visible elements together. Center guides appear
+when the dragged element snaps to a canvas centerline. With the canvas focused,
+use Delete to remove unlocked selections or Ctrl+D / Command+D to duplicate.
+
+### Phase 8.8 - Element Properties Inspector
+
+Select one element on the canvas or in Layers to edit its properties in the
+right sidebar. Enter exact position, scale, rotation, start frame, or layer order.
+The other controls depend on the selected element and cover text and typography,
+shape fill and dimensions, image replacement and opacity, counter formatting,
+mascot pose and appearance, credit card details, and bar chart values. Press Enter
+or leave a numeric field to apply it. Use **Scene** to return to scene settings.
+
+### Phase 8.9 - Interactive Timeline
+
+Select a scene to show its visual layers below the Video track. Click a clip to
+select its element and seek to its first frame. Drag the clip body to change its
+start or drag an edge to trim it. Focus a clip control and use the left and right
+arrows for one-frame edits. A clip with a trimmed end keeps its length when
+moved, while a clip with no end set runs through the scene's last frame.
+The Properties panel also accepts an exact end frame. Select a clip, place the
+playhead inside it, and click the scissors in the timeline toolbar to split it.
+The split preserves the animation across the cut.
+
+Open **Audio settings** using the speaker icon on the timeline. Import a narration
+recording up to 3 MB for the selected scene, choose the bundled ambient track,
+or add a bundled sound effect at the playhead. Use the audio inspector to adjust
+volumes and effect start frames. Narration bars show how much of the recording
+fits in the scene. The music bar represents the project-wide background track,
+and sound effect markers show start frames. Use Trim in and Trim out to keep a
+range of source frames from a recording, then use Reset trim to restore the full
+source. The narration clip shows the waveform of the portion that plays in the
+scene.
+
+### Phase 8.10 - Narration and Caption Editor
+
+Import an SRT file from the recording's Audio settings. Cue times refer to the
+original recording. Studio shifts and clips captions to match the trim window
+and scene duration. Imported captions use large white text on a dark background.
+Use **Add caption at playhead** to write a cue from scratch, or select an existing
+cue to edit its text and source times.
+
+### Phase 8.11 - Audio Management
+
+In **Audio settings → Project music**, import a track up to 3 MB or select the
+bundled Ambient track. Control volume, looping, ducking, and fade times in seconds.
+Use zero to disable a fade. When imported music is set to play once, its fade-out
+ends with the track or with the video, whichever ends first.
+
+### Phase 8.12 - Save, Load and Autosave
+
+Studio saves projects locally after you pause editing. Click **Save** to save
+immediately and wait for **Saved locally** before refreshing. Reopen the project
+from the dashboard using the same browser profile and Studio address. Simultaneous
+saves from different tabs are detected to protect the newer saved version.
 
 ## Version History
 

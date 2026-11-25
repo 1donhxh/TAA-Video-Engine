@@ -69,6 +69,17 @@ export function validateImportedConfig(
     }
 
     const settings = data.settings;
+    const music = isObject(settings.audio) ? settings.audio.music : undefined;
+    if (isObject(music)) {
+        if (typeof music.src === "string" && /^data:/i.test(music.src) &&
+            !/^data:audio\/(mpeg|wav|mp4|ogg|aac|webm);base64,[A-Za-z0-9+/]+={0,2}$/.test(music.src)) {
+            throw new Error("Invalid imported music.");
+        }
+        if (music.durationInSeconds !== undefined && (typeof music.durationInSeconds !== "number" ||
+            !Number.isFinite(music.durationInSeconds) || music.durationInSeconds <= 0)) {
+            throw new Error("Invalid music duration.");
+        }
+    }
 
     if (
         !isPositiveInteger(settings.width) ||
@@ -154,6 +165,31 @@ export function validateImportedConfig(
 
         const elementIds = new Set<string>();
 
+        if (scene.recordedNarration !== undefined) {
+            const recording = scene.recordedNarration;
+            if (!isObject(recording) || typeof recording.name !== "string" ||
+                typeof recording.src !== "string" ||
+                !/^data:audio\/(mpeg|wav|mp4|ogg|aac|webm);base64,[A-Za-z0-9+/]+={0,2}$/.test(recording.src) ||
+                typeof recording.durationInSeconds !== "number" ||
+                !Number.isFinite(recording.durationInSeconds) || recording.durationInSeconds <= 0) {
+                throw new Error("Invalid recorded narration.");
+            }
+            const { trimIn, trimOut, durationInSeconds } = recording;
+            if ((trimIn !== undefined && (typeof trimIn !== "number" || !Number.isFinite(trimIn) ||
+                    trimIn < 0 || trimIn >= durationInSeconds)) ||
+                (trimOut !== undefined && (typeof trimOut !== "number" || !Number.isFinite(trimOut) ||
+                    trimOut <= (typeof trimIn === "number" ? trimIn : 0) || trimOut > durationInSeconds))) {
+                throw new Error("Invalid recorded narration trim.");
+            }
+            if (recording.captions !== undefined && (!Array.isArray(recording.captions) ||
+                recording.captions.some((cue: unknown) => !isObject(cue) ||
+                    typeof cue.start !== "number" || !Number.isFinite(cue.start) || cue.start < 0 ||
+                    typeof cue.end !== "number" || !Number.isFinite(cue.end) || cue.end <= cue.start ||
+                    typeof cue.text !== "string" || !cue.text.trim()))) {
+                throw new Error("Invalid recorded narration captions.");
+            }
+        }
+
         for (const element of scene.elements) {
             if (!isObject(element)) {
                 throw new Error("Invalid scene element.");
@@ -183,6 +219,33 @@ export function validateImportedConfig(
                         element.type
                     )}`
                 );
+            }
+
+            if (element.animationOffset !== undefined && (
+                typeof element.animationOffset !== "number" ||
+                !Number.isSafeInteger(element.animationOffset) ||
+                element.animationOffset < 0
+            )) {
+                throw new Error(`Invalid animation offset for ${element.id}.`);
+            }
+
+            if (element.end !== undefined && (
+                typeof element.end !== "number" ||
+                !Number.isSafeInteger(element.end) ||
+                element.end <= (typeof element.start === "number" ? element.start : 0)
+            )) {
+                throw new Error(`Invalid end frame for ${element.id}.`);
+            }
+
+            if (element.transform !== undefined && (
+                !isObject(element.transform) ||
+                typeof element.transform.scale !== "number" ||
+                !Number.isFinite(element.transform.scale) ||
+                element.transform.scale <= 0 ||
+                typeof element.transform.rotation !== "number" ||
+                !Number.isFinite(element.transform.rotation)
+            )) {
+                throw new Error(`Invalid transform for ${element.id}.`);
             }
 
             if (!isObject(element.position)) {

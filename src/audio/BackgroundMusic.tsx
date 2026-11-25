@@ -37,15 +37,12 @@ export const BackgroundMusic: React.FC<
     return null;
   }
 
-  const fadeInFrames = Math.max(
-    1,
-    settings.fadeInSeconds * fps
-  );
-
-  const fadeOutFrames = Math.max(
-    1,
-    settings.fadeOutSeconds * fps
-  );
+  const musicFrames = !settings.loop && settings.durationInSeconds
+    ? Math.min(durationInFrames, Math.max(1, Math.ceil(settings.durationInSeconds * fps)))
+    : durationInFrames;
+  const fadeInFrames = Math.max(0, Math.round(settings.fadeInSeconds * fps));
+  const fadeOutFrames = Math.max(0, Math.round(settings.fadeOutSeconds * fps));
+  const lastFrame = musicFrames - 1;
 
   const transitionFrames = Math.max(
     1,
@@ -54,31 +51,13 @@ export const BackgroundMusic: React.FC<
 
   return (
     <Audio
-      src={staticFile(settings.src)}
+      src={/^data:audio\/(mpeg|wav|mp4|ogg|aac|webm);base64,/i.test(settings.src)
+        ? settings.src : staticFile(settings.src)}
       loop={settings.loop}
+      loopVolumeCurveBehavior="extend"
       volume={(frame) => {
-        const fadeIn = interpolate(
-          frame,
-          [0, fadeInFrames],
-          [0, 1],
-          {
-            extrapolateLeft: "clamp",
-            extrapolateRight: "clamp",
-          }
-        );
-
-        const fadeOut = interpolate(
-          frame,
-          [
-            durationInFrames - fadeOutFrames,
-            durationInFrames - 1,
-          ],
-          [1, 0],
-          {
-            extrapolateLeft: "clamp",
-            extrapolateRight: "clamp",
-          }
-        );
+        const fadeIn = fadeInFrames === 0 ? 1 : Math.min(1, frame / fadeInFrames);
+        const fadeOut = fadeOutFrames === 0 ? 1 : Math.min(1, (lastFrame - frame) / fadeOutFrames);
 
         let volume = settings.volume;
 

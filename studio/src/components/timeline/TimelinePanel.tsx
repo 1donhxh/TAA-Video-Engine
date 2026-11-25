@@ -18,12 +18,22 @@ import {
     ZoomIn,
     ZoomOut,
     LocateFixed,
+    Scissors,
+    Volume2,
 } from "lucide-react";
 
 import Panel from "../ui/Panel";
 import IconButton from "../ui/IconButton";
+import ElementClip from "./ElementClip";
+import NarrationWaveform from "./NarrationWaveform";
+import type { ClipTiming } from "./ElementClip";
+import { elementsByLayer } from "../../utils/elementLayers";
+import { getElementDisplayName } from "../../utils/elementFactory";
 
-import type { TimelineScene } from "@engine/types/scene";
+import type { SceneElement, TimelineScene } from "@engine/types/scene";
+import type { AudioConfig } from "@engine/types/audio";
+import { recordedNarrationFrames } from "@engine/audio/recordedNarrationFrames";
+import { canSplitClip } from "../../utils/splitElementClip";
 
 import { usePlaybackStore } from "../../store/playbackStore";
 import { playerController } from "../../store/playerController";
@@ -33,6 +43,12 @@ type TimelinePanelProps = {
     fps: number;
     selectedSceneId: string | null;
     onSelectScene: (id: string) => void;
+    selectedElementIds: string[];
+    onSelectElement: (sceneId: string, elementId: string, frame: number) => void;
+    onChangeElementTiming: (sceneId: string, elementId: string, timing: ClipTiming) => void;
+    onSplitElement: (sceneId: string, elementId: string, globalFrame: number) => void;
+    audio?: AudioConfig;
+    onOpenAudio: () => void;
 };
 
 type PlayheadProps = {
@@ -145,6 +161,22 @@ function Playhead({
             aria-hidden="true"
         />
     );
+}
+
+function SplitClipButton({ entry, element, onSplit }: {
+    entry: TimelineScene;
+    element: SceneElement;
+    onSplit: TimelinePanelProps["onSplitElement"];
+}) {
+    const enabled = usePlaybackStore((state) =>
+        canSplitClip(element, state.currentFrame - entry.startFrame, entry.durationInFrames)
+    );
+    return <IconButton
+        icon={<Scissors size={16} />}
+        label="Split selected clip at playhead"
+        disabled={!enabled}
+        onClick={() => onSplit(entry.scene.id, element.id, usePlaybackStore.getState().currentFrame)}
+    />;
 }
 
 function TimelineTimeDisplay({
@@ -391,6 +423,12 @@ export default function TimelinePanel({
     fps,
     selectedSceneId,
     onSelectScene,
+    selectedElementIds,
+    onSelectElement,
+    onChangeElementTiming,
+    onSplitElement,
+    audio,
+    onOpenAudio,
 }: TimelinePanelProps) {
     const [zoom, setZoom] = useState(1);
 
@@ -412,6 +450,14 @@ export default function TimelinePanel({
     const totalDuration = totalFrames / fps;
 
     const pixelsPerSecond = 20 * zoom;
+    const activeEntry = timeline.find((entry) => entry.scene.id === selectedSceneId);
+    const hasNarration = timeline.some(({ scene }) => scene.recordedNarration);
+    const hasEffects = timeline.some(({ scene }) => scene.soundEffects?.length);
+    const music = audio?.music;
+    const elementTracks = activeEntry ? elementsByLayer(activeEntry.scene.elements).reverse() : [];
+    const splitTarget = selectedElementIds.length === 1
+        ? elementTracks.find((element) => element.id === selectedElementIds[0])
+        : undefined;
 
     const timelineWidth = Math.max(
         300,
@@ -496,10 +542,14 @@ export default function TimelinePanel({
             className="timeline-panel"
             actions={
                 <div className="timeline-toolbar">
+                    <IconButton icon={<Volume2 size={16} />} label="Audio settings" onClick={onOpenAudio} />
                     <TimelineTimeDisplay
                         fps={fps}
                         totalDuration={totalDuration}
                     />
+
+                    {activeEntry && splitTarget &&
+                        <SplitClipButton entry={activeEntry} element={splitTarget} onSplit={onSplitElement} />}
 
                     <IconButton
                         icon={<LocateFixed size={16} />}
@@ -568,6 +618,12 @@ export default function TimelinePanel({
                             <span>Video</span>
                         </div>
 
+                        {elementTracks.map((element) => {
+                            const name = element.name || getElementDisplayName(element);
+                            return <div key={element.id} className="timeline-track-label timeline-element-label" title={name}>
+                                <span>{element.locked ? "🔒 " : ""}{name}</span>
+                            </div>;
+                        })}
                         <div className="timeline-track-label">
                             <Mic size={15} />
                             <span>Narration</span>
@@ -671,25 +727,57 @@ export default function TimelinePanel({
                             )}
                         </div>
 
+                        {activeEntry && elementTracks.map((element) => (
+                            <ElementClip key={`${activeEntry.scene.id}/${element.id}`}
+                                element={element} entry={activeEntry}
+                                selected={selectedElementIds.includes(element.id)}
+                                pixelsPerFrame={pixelsPerSecond / fps}
+                                onSelect={(frame) => onSelectElement(activeEntry.scene.id, element.id, frame)}
+                                onChange={(timing) => onChangeElementTiming(activeEntry.scene.id, element.id, timing)} />
+                        ))}
+
                         {/* Narration track */}
                         <div className="timeline-track">
-                            <span className="timeline-empty-track">
-                                No narration
-                            </span>
+                            {hasNarration ? timeline.map(({ scene, startFrame, durationInFrames }) => {
+                                const recording = scene.recordedNarration;
+                                if (!recording) return null;
+                                const { from, to } = recordedNarrationFrames(recording, fps);
+                                const visibleDuration = Math.min(durationInFrames, to - from) / fps;
+                                return <button key={scene.id} type="button"
+                                    className={`timeline-scene timeline-audio-clip has-waveform${audio?.narration?.enabled === false ? " is-muted" : ""}`}
+                                    style={{
+                                        left: startFrame / fps * pixelsPerSecond,
+                                        width: visibleDuration * pixelsPerSecond,
+                                    }}
+                                    title={recording.name} onClick={() => { onSelectScene(scene.id); onOpenAudio(); }}>
+                                    <span>{recording.name}</span>
+                                    <NarrationWaveform src={recording.src} start={from / fps} duration={visibleDuration} />
+                                </button>;
+                            }) : <span className="timeline-empty-track">No recorded narration</span>}
                         </div>
 
                         {/* Background music track */}
                         <div className="timeline-track">
-                            <span className="timeline-empty-track">
-                                No background music
-                            </span>
+                            {music?.src ? <button type="button"
+                                className={`timeline-scene timeline-audio-clip${music.enabled === false ? " is-muted" : ""}`}
+                                style={{ left: 0, width: (music.loop === false && music.durationInSeconds
+                                    ? Math.min(totalDuration, music.durationInSeconds) : totalDuration) * pixelsPerSecond }}
+                                onClick={onOpenAudio}><span>{music.name ?? music.src.split("/").pop()}{music.loop !== false ? " · Loop" : ""}</span></button>
+                                : <span className="timeline-empty-track">No background music</span>}
                         </div>
 
                         {/* Sound effects track */}
                         <div className="timeline-track">
-                            <span className="timeline-empty-track">
-                                No sound effects
-                            </span>
+                            {hasEffects ? timeline.flatMap(({ scene, startFrame, durationInFrames }) =>
+                                (scene.soundEffects ?? []).filter((effect) => (effect.start ?? 0) < durationInFrames).map((effect) => {
+                                    const name = effect.src.split("/").pop() ?? effect.id;
+                                    return <button key={`${scene.id}/${effect.id}`} type="button"
+                                        className={`timeline-sfx-marker${audio?.soundEffects?.enabled === false ? " is-muted" : ""}`}
+                                        aria-label={`Sound effect: ${name}`} title={name}
+                                        style={{ left: (startFrame + Math.max(0, effect.start ?? 0)) / fps * pixelsPerSecond }}
+                                        onClick={() => { onSelectScene(scene.id); onOpenAudio(); }} />;
+                                })
+                            ) : <span className="timeline-empty-track">No sound effects</span>}
                         </div>
 
                         {/* Timeline playhead */}

@@ -1,14 +1,19 @@
 import { calculateTimeline } from "@engine/engine/calculateTimeline";
 import { playerController } from "../store/playerController";
 import { usePlaybackStore } from "../store/playbackStore";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import EditorLayout from "../components/layout/EditorLayout";
 import EditorToolbar from "../components/layout/EditorToolbar";
 import SceneSidebar from "../components/layout/SceneSidebar";
 import DeleteSceneDialog from "../components/layout/DeleteSceneDialog";
-import PreviewWorkspace from "../components/preview/PreviewWorkspace";
+import PreviewWorkspace, { ELEMENT_DRAG_TYPE } from "../components/preview/PreviewWorkspace";
+import ElementLibraryPanel from "../components/layout/ElementLibraryPanel";
+import ElementLayers from "../components/layout/ElementLayers";
 import PropertiesInspector from "../components/inspector/PropertiesInspector";
+import ElementInspector from "../components/inspector/ElementInspector";
+import AudioInspector from "../components/inspector/AudioInspector";
+import type { DynamicVideoConfig } from "@engine/types/scene";
 import TimelinePanel from "../components/timeline/TimelinePanel";
 
 import { useSceneKeyboard } from "../hooks/useSceneKeyboard";
@@ -31,6 +36,16 @@ import {
 
 import { useProjectStore } from "../store/projectStore";
 import { useSceneStore } from "../store/sceneStore";
+import { getElementDefinition } from "../config/elementRegistry";
+import { ELEMENT_CONFIG } from "../config/elements";
+import { cloneElement, createElement, getNextElementZIndex } from "../utils/elementFactory";
+import { elementsByLayer } from "../utils/elementLayers";
+import { translateElements } from "../utils/translateElements";
+import { splitElementClip } from "../utils/splitElementClip";
+import { readElementImage } from "../utils/readElementImage";
+import type { ElementLayerOperation, ElementLibraryId, ElementSelection, SceneElement } from "../types/element";
+
+type ElementTarget = { projectId: string; sceneId: string };
 
 export default function EditorPage() {
     const project = useProjectStore((state) =>
@@ -75,8 +90,13 @@ export default function EditorPage() {
         (state) => state.moveScene
     );
 
-    const [isDirty, setIsDirty] = useState(false);
+    const [showAudio, setShowAudio] = useState(false);
     const [error, setError] = useState("");
+    const [sidebarView, setSidebarView] = useState<"scenes" | "elements" | "layers">("scenes");
+    const [elementSelection, setElementSelection] = useState<(ElementSelection & { additionalIds?: string[] }) | null>(null);
+    const [copiedElement, setCopiedElement] = useState<SceneElement | null>(null);
+    const [elementStatus, setElementStatus] = useState("");
+    const draggedElement = useRef<{ id: ElementLibraryId; target: ElementTarget } | null>(null);
 
     const [pendingDeleteId, setPendingDeleteId] =
         useState<string | null>(null);
@@ -198,6 +218,25 @@ export default function EditorPage() {
         config.scenes.find(
             (scene) => scene.id === activeSceneId
         );
+    const selectedElement = elementSelection?.projectId === project.id &&
+        elementSelection.sceneId === activeSceneId
+        ? selectedSceneConfig?.elements.find((element) => element.id === elementSelection.elementId)
+        : undefined;
+    const selectedElements = selectedElement && selectedSceneConfig
+        ? [selectedElement, ...selectedSceneConfig.elements.filter((element) =>
+            elementSelection?.additionalIds?.includes(element.id))]
+        : [];
+
+    const selectElements = (sceneId: string, elementId: string, toggle: boolean, preserveGroup = false) => {
+        const ids = sceneId === activeSceneId ? selectedElements.map((element) => element.id) : [];
+        if (!toggle && preserveGroup && ids.includes(elementId)) return;
+        if (toggle && ids.includes(elementId)) {
+            const [primary, ...additionalIds] = ids.filter((id) => id !== elementId);
+            setElementSelection(primary ? { projectId: project.id, sceneId, elementId: primary, additionalIds } : null);
+            return;
+        }
+        setElementSelection({ projectId: project.id, sceneId, elementId, additionalIds: toggle ? ids : [] });
+    };
 
 
     const pendingDeleteScene =
@@ -205,11 +244,63 @@ export default function EditorPage() {
             (scene) => scene.id === pendingDeleteId
         );
 
+    const insertElement = async (
+        id: ElementLibraryId,
+        target: ElementTarget,
+        options: { image?: File; position?: SceneElement["position"] } = {}
+    ) => {
+        try {
+            const definition = getElementDefinition(id);
+            if (definition.availability !== "available") {
+                throw new Error(`${definition.name} is coming soon.`);
+            }
+            const imageSource = options.image ? await readElementImage(options.image) : undefined;
+            const state = useProjectStore.getState();
+            const latest = state.projects.find((item) => item.id === state.activeProjectId);
+            if (!latest || latest.id !== target.projectId) {
+                throw new Error("The original project is no longer open.");
+            }
+            const currentSelection = useSceneStore.getState().selection;
+            const currentScene = latest.config.scenes.find((scene) =>
+                currentSelection?.projectId === latest.id && scene.id === currentSelection.sceneId
+            ) ?? latest.config.scenes[0];
+            if (!currentScene || currentScene.id !== target.sceneId) {
+                throw new Error("The active scene changed. Add the element again in the desired scene.");
+            }
+            if (currentScene.elements.length >= ELEMENT_CONFIG.maximumElementsPerScene) {
+                throw new Error(`A scene can contain up to ${ELEMENT_CONFIG.maximumElementsPerScene} elements.`);
+            }
+            const element = createElement(id, {
+                imageSource,
+                position: options.position,
+                zIndex: getNextElementZIndex(currentScene.elements),
+            });
+            state.updateProjectConfig(latest.id, {
+                ...latest.config,
+                scenes: latest.config.scenes.map((scene) => scene.id === currentScene.id
+                    ? { ...scene, elements: [...scene.elements, element] }
+                    : scene),
+            });
+            setElementSelection({ ...target, elementId: element.id });
+            setError("");
+            const count = currentScene.elements.length + 1;
+            setElementStatus(`Added ${definition.name} to ${currentScene.name} · ${count} ${count === 1 ? "element" : "elements"}`);
+            const playback = usePlaybackStore.getState();
+            const entry = timeline.find((item) => item.scene.id === currentScene.id);
+            // Show the new element past the transparent first frame of its entrance.
+            if (entry && playback.projectId === latest.id && playback.status !== "playing" &&
+                playback.currentFrame === entry.startFrame) {
+                playerController.seekToFrame(Math.min(entry.startFrame + 8, entry.endFrame - 1));
+            }
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Unable to add element.");
+        }
+    };
+
     const handleAddScene = () => {
         try {
             addScene(project.id);
 
-            setIsDirty(true);
             setError("");
         } catch (err) {
             setError(
@@ -226,7 +317,6 @@ export default function EditorPage() {
         try {
             duplicateScene(project.id, sceneId);
 
-            setIsDirty(true);
             setError("");
         } catch (err) {
             setError(
@@ -262,7 +352,6 @@ export default function EditorPage() {
         );
 
         setPendingDeleteId(null);
-        setIsDirty(true);
         setError("");
     };
 
@@ -271,15 +360,12 @@ export default function EditorPage() {
         direction: SceneMoveDirection
     ) => {
         try {
-            const moved = moveScene(
+            moveScene(
                 project.id,
                 sceneId,
                 direction
             );
 
-            if (moved) {
-                setIsDirty(true);
-            }
 
             setError("");
         } catch (err) {
@@ -346,7 +432,6 @@ export default function EditorPage() {
                 updatedConfig
             );
 
-            setIsDirty(true);
             setError("");
         } catch (err) {
             setError(
@@ -357,33 +442,221 @@ export default function EditorPage() {
         }
     };
 
+    const editElements = (sceneId: string, edit: (elements: SceneElement[]) => SceneElement[]) => {
+        const state = useProjectStore.getState();
+        if (state.activeProjectId !== project.id || sceneId !== activeSceneId) return;
+        const latest = state.projects.find((item) => item.id === project.id);
+        const scene = latest?.config.scenes.find((item) => item.id === sceneId);
+        if (!latest || !scene) return;
+        const elements = edit(scene.elements);
+        if (elements === scene.elements) return;
+        state.updateProjectConfig(project.id, {
+            ...latest.config,
+            scenes: latest.config.scenes.map((item) => item.id === sceneId ? { ...item, elements } : item),
+        });
+    };
+
+    const editAudio = (edit: (config: DynamicVideoConfig) => DynamicVideoConfig) => {
+        const state = useProjectStore.getState();
+        if (state.activeProjectId !== project.id) return;
+        const latest = state.projects.find((item) => item.id === project.id);
+        if (!latest) return;
+        const next = edit(latest.config);
+        if (next === latest.config) return;
+        state.updateProjectConfig(project.id, next);
+    };
+
+    const handleElementMove = (sceneId: string, positions: ReadonlyMap<string, SceneElement["position"]>) => {
+        editElements(sceneId, (elements) => {
+            let changed = false;
+            const updated = elements.map((item) => {
+                const position = positions.get(item.id);
+                if (!position || item.locked || item.hidden ||
+                    (item.position.x === position.x && item.position.y === position.y)) return item;
+                changed = true;
+                return { ...item, position };
+            });
+            return changed ? updated : elements;
+        });
+    };
+
+    const editSelected = (edit: (element: SceneElement) => SceneElement) => {
+        if (!selectedElement || !activeSceneId) return;
+        editElements(activeSceneId, (elements) => elements.map((item) =>
+            item.id === selectedElement.id ? edit(item) : item));
+    };
+
+    const splitClip = (sceneId: string, elementId: string, globalFrame: number) => {
+        const entry = timeline.find((item) => item.scene.id === sceneId);
+        if (!entry) return;
+        playerController.pause();
+        editElements(sceneId, (elements) => {
+            const index = elements.findIndex((item) => item.id === elementId);
+            const element = elements[index];
+            if (!element) return elements;
+            const clips = splitElementClip(element, globalFrame - entry.startFrame, entry.durationInFrames);
+            if (!clips) return elements;
+            if (elements.length >= ELEMENT_CONFIG.maximumElementsPerScene) {
+                setError(`A scene can contain up to ${ELEMENT_CONFIG.maximumElementsPerScene} elements.`);
+                return elements;
+            }
+            setElementSelection({ projectId: project.id, sceneId, elementId: clips.right.id });
+            setError("");
+            return [...elements.slice(0, index), clips.left, clips.right, ...elements.slice(index + 1)];
+        });
+    };
+
+    const setCanvasSelection = (sceneId: string, elements: SceneElement[]) => {
+        const [primary, ...others] = elements;
+        setElementSelection(primary ? {
+            projectId: project.id, sceneId, elementId: primary.id,
+            additionalIds: others.map((element) => element.id),
+        } : null);
+    };
+
+    const removeCanvasSelection = () => {
+        if (!activeSceneId) return;
+        const ids = new Set(selectedElements.filter((element) => !element.locked).map((element) => element.id));
+        if (!ids.size) return;
+        editElements(activeSceneId, (elements) => elements.filter((element) => !ids.has(element.id)));
+        setCanvasSelection(activeSceneId, selectedElements.filter((element) => element.locked));
+    };
+
+    const duplicateCanvasSelection = () => {
+        if (!activeSceneId || !selectedElements.length) return;
+        const originals = elementsByLayer(selectedElements);
+        const positions = translateElements(new Map(originals.map((element) => [element.id, element.position])), { x: 3, y: 3 });
+        editElements(activeSceneId, (elements) => {
+            if (elements.length + originals.length > ELEMENT_CONFIG.maximumElementsPerScene) {
+                setError(`A scene can contain up to ${ELEMENT_CONFIG.maximumElementsPerScene} elements.`);
+                return elements;
+            }
+            const firstLayer = getNextElementZIndex(elements);
+            const copies = originals.map((element, index) => ({
+                ...cloneElement(element), locked: false, zIndex: firstLayer + index,
+                position: positions.get(element.id) ?? element.position,
+            }));
+            setCanvasSelection(activeSceneId, copies);
+            setError("");
+            return [...elements, ...copies];
+        });
+    };
+
+    const addCopy = (source: SceneElement | null | undefined) => {
+        if (!source || !activeSceneId) return;
+        const copy = { ...cloneElement(source), locked: false };
+        let added = false;
+        editElements(activeSceneId, (elements) => {
+            if (elements.length >= ELEMENT_CONFIG.maximumElementsPerScene) return elements;
+            added = true;
+            return [...elements, { ...copy, zIndex: getNextElementZIndex(elements) }];
+        });
+        if (added) {
+            setElementSelection({ projectId: project.id, sceneId: activeSceneId, elementId: copy.id });
+            setError("");
+        } else {
+            setError(`A scene can contain up to ${ELEMENT_CONFIG.maximumElementsPerScene} elements.`);
+        }
+    };
+
+    const reorderElement = (operation: ElementLayerOperation) => {
+        if (!activeSceneId || !selectedElement || selectedElement.locked) return;
+        editElements(activeSceneId, (elements) => {
+            const ordered = elementsByLayer(elements);
+            const index = ordered.findIndex((item) => item.id === selectedElement.id);
+            if (index < 0) return elements;
+            const target = {
+                "bring-to-front": ordered.length - 1,
+                "bring-forward": Math.min(index + 1, ordered.length - 1),
+                "send-backward": Math.max(index - 1, 0),
+                "send-to-back": 0,
+            }[operation];
+            if (target === index) return elements;
+            const [element] = ordered.splice(index, 1);
+            ordered.splice(target, 0, element);
+            return ordered.map((item, zIndex) => ({ ...item, zIndex }));
+        });
+    };
+
     return (
         <>
             <EditorLayout
                 toolbar={
                     <EditorToolbar
                         projectName={project.name}
-                        isDirty={isDirty}
                         onBack={handleBack}
                     />
                 }
 
                 sidebar={
-                    <SceneSidebar
-                        scenes={scenes}
-                        selectedSceneId={activeSceneId}
-                        onSelectScene={handleSelectScene}
-                        onAddScene={handleAddScene}
-                        onDuplicateScene={
-                            handleDuplicateScene
-                        }
-                        onDeleteScene={
-                            handleRequestDelete
-                        }
-                        onMoveScene={
-                            handleMoveScene
-                        }
-                    />
+                    <div className="editor-sidebar-workspace">
+                        <nav className="editor-sidebar-switcher" aria-label="Editor sidebar">
+                            <button type="button" aria-pressed={sidebarView === "scenes"} onClick={() => setSidebarView("scenes")}>
+                                Scenes
+                            </button>
+                            <button type="button" aria-pressed={sidebarView === "elements"} onClick={() => setSidebarView("elements")}>
+                                Elements
+                            </button>
+                            <button type="button" aria-pressed={sidebarView === "layers"} onClick={() => setSidebarView("layers")}>
+                                Layers
+                            </button>
+                        </nav>
+                        <div className="editor-sidebar-content">
+                            {sidebarView === "elements" ? (
+                                <ElementLibraryPanel
+                                    sceneName={selectedScene?.name}
+                                    status={elementStatus}
+                                    onAdd={(id, image) => {
+                                        if (!activeSceneId) return;
+                                        const target = { projectId: project.id, sceneId: activeSceneId };
+                                        void insertElement(id, target, { image });
+                                    }}
+                                    onDragStart={(event, id) => {
+                                        if (!activeSceneId) {
+                                            event.preventDefault();
+                                            return;
+                                        }
+                                        const target = { projectId: project.id, sceneId: activeSceneId };
+                                        draggedElement.current = { id, target };
+                                        event.dataTransfer.setData(ELEMENT_DRAG_TYPE, id);
+                                        event.dataTransfer.effectAllowed = "copy";
+                                    }}
+                                    onDragEnd={() => { draggedElement.current = null; }}
+                                />
+                            ) : sidebarView === "layers" ? (
+                                <ElementLayers
+                                    elements={selectedSceneConfig?.elements ?? []}
+                                    selected={selectedElement}
+                                    selectedIds={selectedElements.map((element) => element.id)}
+                                    canPaste={Boolean(copiedElement && activeSceneId)}
+                                    onSelect={(elementId, toggle) => {
+                                        if (activeSceneId) selectElements(activeSceneId, elementId, toggle);
+                                    }}
+                                    onRename={(name) => editSelected((element) => ({ ...element, name }))}
+                                    onDuplicate={() => addCopy(selectedElement)}
+                                    onRemove={() => {
+                                        if (!activeSceneId || !selectedElement || selectedElement.locked) return;
+                                        editElements(activeSceneId, (elements) => elements.filter((element) => element.id !== selectedElement.id));
+                                        setElementSelection(null);
+                                    }}
+                                    onCopy={() => setCopiedElement(selectedElement ? structuredClone(selectedElement) : null)}
+                                    onPaste={() => addCopy(copiedElement)}
+                                    onToggle={(property) => editSelected((element) => ({ ...element, [property]: !element[property] }))}
+                                    onOrder={reorderElement}
+                                />
+                            ) : (
+                                <SceneSidebar
+                                    scenes={scenes}
+                                    selectedSceneId={activeSceneId}
+                                    onSelectScene={handleSelectScene}
+                                    onAddScene={handleAddScene}
+                                    onDuplicateScene={handleDuplicateScene}
+                                    onDeleteScene={handleRequestDelete}
+                                    onMoveScene={handleMoveScene}
+                                />
+                            )}
+                        </div>
+                    </div>
                 }
 
                 preview={
@@ -391,11 +664,70 @@ export default function EditorPage() {
                         projectId={project.id}
                         config={config}
                         sceneName={selectedScene?.name}
+                        onElementMove={handleElementMove}
+                        onElementTransform={(sceneId, elementId, transform) => {
+                            editElements(sceneId, (elements) => {
+                                const element = elements.find((item) => item.id === elementId);
+                                if (!element || element.locked || element.hidden ||
+                                    ((element.transform?.scale ?? 1) === transform.scale &&
+                                        (element.transform?.rotation ?? 0) === transform.rotation)) return elements;
+                                return elements.map((item) => item === element ? { ...item, transform } : item);
+                            });
+                        }}
+                        selection={activeSceneId && selectedElement ? {
+                            sceneId: activeSceneId, element: selectedElement, elements: selectedElements,
+                        } : undefined}
+                        onClearSelection={() => setElementSelection(null)}
+                        onRemoveSelection={removeCanvasSelection}
+                        onDuplicateSelection={duplicateCanvasSelection}
+                        onElementSelect={(sceneId, elementId, toggle) => selectElements(sceneId, elementId, toggle, true)}
+                        onElementDrop={(position) => {
+                            const drag = draggedElement.current;
+                            draggedElement.current = null;
+                            if (drag) void insertElement(drag.id, drag.target, { position });
+                        }}
                      />
                 }
 
                 inspector={
-                    <PropertiesInspector
+                    showAudio && selectedSceneConfig ? (
+                        <AudioInspector key={selectedSceneConfig.id}
+                            scene={selectedSceneConfig}
+                            fps={config.settings.fps}
+                            settings={config.settings.audio}
+                            sceneFrames={timeline.find((entry) => entry.scene.id === selectedSceneConfig.id)?.durationInFrames ?? 1}
+                            currentSceneFrame={() => {
+                                const entry = timeline.find((item) => item.scene.id === selectedSceneConfig.id);
+                                const frame = usePlaybackStore.getState().currentFrame;
+                                return entry ? Math.max(0, Math.min(entry.durationInFrames - 1, frame - entry.startFrame)) : 0;
+                            }}
+                            onSceneChange={(changes) => editAudio((latest) => {
+                                if (!latest.scenes.some((scene) => scene.id === selectedSceneConfig.id)) return latest;
+                                return {
+                                    ...latest, scenes: latest.scenes.map((scene) => scene.id === selectedSceneConfig.id
+                                        ? { ...scene, ...(typeof changes === "function" ? changes(scene) : changes) }
+                                        : scene),
+                                };
+                            })}
+                            onSettingsChange={(change) => editAudio((latest) => ({
+                                ...latest, settings: { ...latest.settings, audio: change(latest.settings.audio ?? {}) },
+                            }))}
+                            onBack={() => setShowAudio(false)}
+                        />
+                    ) : selectedElement && selectedElements.length === 1 && activeSceneId ? (
+                        <ElementInspector
+                            key={`${project.id}/${activeSceneId}/${selectedElement.id}`}
+                            element={selectedElement}
+                            compositionWidth={config.settings.width}
+                            sceneFrames={timeline.find((entry) => entry.scene.id === activeSceneId)?.durationInFrames ?? 1}
+                            onChange={(changes) => editSelected((element) => {
+                                if (element.locked || element.type !== selectedElement.type) return element;
+                                // The inspector generates variant-specific updates for the element it receives.
+                                return { ...element, ...changes } as SceneElement;
+                            })}
+                            onBack={() => setElementSelection(null)}
+                        />
+                    ) : <PropertiesInspector
                         scene={selectedSceneConfig}
                         scenes={config.scenes}
                         projectBackground={
@@ -411,8 +743,23 @@ export default function EditorPage() {
                     <TimelinePanel
                         timeline={timeline}
                         fps={config.settings.fps}
+                        audio={config.settings.audio}
+                        onOpenAudio={() => setShowAudio(true)}
                         selectedSceneId={activeSceneId}
                         onSelectScene={handleSelectScene}
+                        onSplitElement={splitClip}
+                        selectedElementIds={selectedElements.map((element) => element.id)}
+                        onSelectElement={(sceneId, elementId, frame) => {
+                            setShowAudio(false);
+                            playerController.pause();
+                            selectScene(project.id, sceneId);
+                            playerController.seekToFrame(frame);
+                            selectElements(sceneId, elementId, false);
+                        }}
+                        onChangeElementTiming={(sceneId, elementId, timing) => {
+                            editElements(sceneId, (elements) => elements.map((element) =>
+                                element.id === elementId && !element.locked ? { ...element, ...timing } : element));
+                        }}
                     />
                 }
             />

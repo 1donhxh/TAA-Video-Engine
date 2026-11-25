@@ -10,18 +10,25 @@ import {
 
 import Button from "../ui/Button";
 import IconButton from "../ui/IconButton";
+import { saveProjects, useProjectSaveStatus } from "../../store/projectPersistence";
 
 type EditorToolbarProps = {
     projectName?: string;
-    isDirty?: boolean;
     onBack?: () => void;
 };
 
 export default function EditorToolbar({
     projectName = "Untitled Project",
-    isDirty = false,
     onBack,
 }: EditorToolbarProps) {
+    const status = useProjectSaveStatus((state) => state.status);
+    const statusText = {
+        loading: "Loading…",
+        saved: "Saved locally",
+        pending: "Unsaved changes",
+        saving: "Saving…",
+        error: "Save unavailable",
+    }[status];
     return (
         <div className="studio-toolbar">
             <div className="toolbar-left">
@@ -63,14 +70,12 @@ export default function EditorToolbar({
 
                 <span
                     className={`project-status ${
-                        isDirty
+                            status === "pending" || status === "error"
                             ? "project-status--dirty"
                             : ""
                     }`}
                 >
-                    {isDirty
-                        ? "Unsaved changes"
-                        : "Draft"}
+                    {statusText}
                 </span>
             </div>
 
@@ -81,7 +86,7 @@ export default function EditorToolbar({
                     disabled
                 />
 
-                <Button disabled>
+                <Button disabled={status === "loading" || status === "saving"} onClick={() => void saveProjects()}>
                     <Save size={16} />
                     Save
                 </Button>

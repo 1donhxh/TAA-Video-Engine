@@ -10,6 +10,9 @@ import { SceneRenderer } from "./SceneRenderer";
 import { calculateTimeline } from "./calculateTimeline";
 
 import { Narration } from "../audio/Narration";
+import { Captions } from "../audio/Captions";
+import { fitRecordedCaptions } from "../audio/fitRecordedCaptions";
+import { recordedNarrationFrames } from "../audio/recordedNarrationFrames";
 import { SceneCaptions } from "../audio/SceneCaptions";
 import { BackgroundMusic } from "../audio/BackgroundMusic";
 import { SoundEffects } from "../audio/SoundEffects";
@@ -87,7 +90,7 @@ export const DynamicVideo = memo(function DynamicVideo({
         const candidate = audioByScene.get(scene.id);
 
         const sceneAudio =
-          candidate?.narration === scene.narration?.trim()
+          !scene.recordedNarration && candidate?.narration === scene.narration?.trim()
             ? candidate
             : undefined;
 
@@ -97,9 +100,18 @@ export const DynamicVideo = memo(function DynamicVideo({
           ...scene.captions,
         };
 
+        const recording = scene.recordedNarration;
+        const narrationTrim = recording ? recordedNarrationFrames(recording, fps) : undefined;
+        const recordedCaptions = recording?.captions && narrationTrim
+          ? fitRecordedCaptions(recording.captions, narrationTrim.from / fps,
+              Math.min(narrationTrim.to, narrationTrim.from + item.durationInFrames) / fps)
+          : undefined;
         return {
           ...item,
           sceneAudio,
+          narrationSrc: scene.recordedNarration?.src ?? sceneAudio?.audio,
+          narrationTrim,
+          recordedCaptions,
           captionSettings,
         };
       }),
@@ -107,6 +119,7 @@ export const DynamicVideo = memo(function DynamicVideo({
       timeline,
       audioByScene,
       config.settings.captions,
+      fps,
     ]
   );
 
@@ -121,16 +134,16 @@ export const DynamicVideo = memo(function DynamicVideo({
     }
 
     for (const item of preparedScenes) {
-      if (!item.sceneAudio) continue;
+      const frames = item.narrationTrim
+        ? item.narrationTrim.to - item.narrationTrim.from
+        : Math.ceil((item.sceneAudio?.audioDuration ?? 0) * fps);
+      if (frames <= 0) continue;
 
       ranges.push({
         startFrame: item.startFrame,
         endFrame: Math.min(
           item.endFrame,
-          item.startFrame +
-            Math.ceil(
-              item.sceneAudio.audioDuration * fps
-            )
+          item.startFrame + frames
         ),
       });
     }
@@ -156,6 +169,9 @@ export const DynamicVideo = memo(function DynamicVideo({
           startFrame,
           durationInFrames,
           sceneAudio,
+          narrationSrc,
+          narrationTrim,
+          recordedCaptions,
           captionSettings,
         }) => (
           <Sequence
@@ -171,13 +187,18 @@ export const DynamicVideo = memo(function DynamicVideo({
               }
             />
 
-            {sceneAudio &&
-              narrationSettings.enabled && (
+            {narrationSettings.enabled && narrationSrc && (
                 <Narration
-                  src={sceneAudio.audio}
+                  src={narrationSrc}
+                  trim={narrationTrim}
                   volume={narrationSettings.volume}
                 />
               )}
+
+            {captionSettings.enabled && recordedCaptions && (
+              <Captions groups={recordedCaptions} fontSize={captionSettings.fontSize}
+                bottom={captionSettings.bottom} boxed />
+            )}
 
             {sceneAudio?.timestamps &&
               captionSettings.enabled && (
