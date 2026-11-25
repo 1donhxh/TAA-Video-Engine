@@ -1,0 +1,470 @@
+
+import copy
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.pipeline.validator import (
+    load_config,
+    validate_config,
+    validate_file,
+)
+
+from scripts.pipeline.asset_validator import (
+    validate_assets,
+    validate_asset,
+    AUDIO_EXTENSIONS,
+)
+
+from scripts.pipeline.property_validator import (
+    validate_properties,
+)
+
+from scripts.pipeline.manifest_validator import (
+    load_manifest,
+    get_manifest_path,
+    validate_manifest,
+)
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+CONFIG_PATH = (
+    ROOT / "src" / "data" / "videos" / "dynamic-example.json"
+)
+
+
+class TestVideoValidator(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.original_config = load_config(CONFIG_PATH)
+
+    def setUp(self):
+        self.config = copy.deepcopy(self.original_config)
+
+    # -----------------------------------------
+    # Configuration tests
+    # -----------------------------------------
+
+    def test_valid_configuration(self):
+        self.assertEqual(
+            validate_file(CONFIG_PATH), []
+        )
+
+    def test_missing_video_id(self):
+        del self.config["id"]
+
+        errors = validate_config(self.config)
+
+        self.assertTrue(
+            any("Video ID" in error for error in errors)
+        )
+
+    def test_invalid_video_id(self):
+        self.config["id"] = "../invalid"
+
+        self.assertTrue(
+            validate_config(self.config)
+        )
+
+    def test_missing_title(self):
+        del self.config["title"]
+
+        self.assertTrue(
+            validate_config(self.config)
+        )
+
+    def test_invalid_width(self):
+        self.config["settings"]["width"] = -720
+
+        self.assertTrue(
+            validate_config(self.config)
+        )
+
+    def test_odd_video_width(self):
+        self.config["settings"]["width"] = 721
+
+        self.assertTrue(
+            validate_config(self.config)
+        )
+
+    def test_invalid_fps(self):
+        self.config["settings"]["fps"] = 0
+
+        self.assertTrue(
+            validate_config(self.config)
+        )
+
+    def test_empty_scenes(self):
+        self.config["scenes"] = []
+
+        self.assertTrue(
+            validate_config(self.config)
+        )
+
+    # -----------------------------------------
+    # Scene tests
+    # -----------------------------------------
+
+    def test_duplicate_scene_id(self):
+        duplicate = copy.deepcopy(
+            self.config["scenes"][0]
+        )
+
+        self.config["scenes"].append(duplicate)
+
+        errors = validate_config(self.config)
+
+        self.assertTrue(
+            any(
+                "Duplicate scene ID" in error
+                for error in errors
+            )
+        )
+
+    def test_negative_scene_duration(self):
+        self.config["scenes"][0][
+            "durationInSeconds"
+        ] = -5
+
+        self.assertTrue(
+            validate_config(self.config)
+        )
+
+    def test_invalid_narration_type(self):
+        self.config["scenes"][0]["narration"] = 123
+
+        self.assertTrue(
+            validate_config(self.config)
+        )
+
+    # -----------------------------------------
+    # Element tests
+    # -----------------------------------------
+
+    def test_duplicate_element_id(self):
+        elements = self.config["scenes"][0]["elements"]
+
+        elements.append(
+            copy.deepcopy(elements[0])
+        )
+
+        self.assertTrue(
+            validate_config(self.config)
+        )
+
+    def test_unsupported_element_type(self):
+        self.config["scenes"][0]["elements"][0][
+            "type"
+        ] = "unsupported"
+
+        self.assertTrue(
+            validate_config(self.config)
+        )
+
+    def test_invalid_position(self):
+        self.config["scenes"][0]["elements"][0][
+            "position"
+        ]["x"] = 150
+
+        self.assertTrue(
+            validate_config(self.config)
+        )
+
+    def test_negative_start_frame(self):
+        self.config["scenes"][0]["elements"][0][
+            "start"
+        ] = -10
+
+        self.assertTrue(
+            validate_config(self.config)
+        )
+
+    def test_missing_text(self):
+        del self.config["scenes"][0]["elements"][0][
+            "text"
+        ]
+
+        self.assertTrue(
+            validate_config(self.config)
+        )
+
+    # -----------------------------------------
+    # Advanced property tests
+    # -----------------------------------------
+
+    def test_invalid_font_size(self):
+        self.config["scenes"][0]["elements"][0][
+            "fontSize"
+        ] = -50
+
+        self.assertTrue(
+            validate_properties(self.config)
+        )
+
+    def test_invalid_animation(self):
+        self.config["scenes"][0]["elements"][0][
+            "animation"
+        ] = "unsupported"
+
+        self.assertTrue(
+            validate_properties(self.config)
+        )
+
+    def test_invalid_color(self):
+        self.config["settings"]["background"][
+            "color"
+        ] = "#INVALID"
+
+        self.assertTrue(
+            validate_properties(self.config)
+        )
+
+    def test_invalid_music_volume(self):
+        self.config["settings"]["audio"]["music"][
+            "volume"
+        ] = 2.5
+
+        self.assertTrue(
+            validate_properties(self.config)
+        )
+
+    def test_invalid_caption_word_count(self):
+        self.config["settings"]["captions"][
+            "maxWords"
+        ] = 0
+
+        self.assertTrue(
+            validate_properties(self.config)
+        )
+
+    # -----------------------------------------
+    # Asset tests
+    # -----------------------------------------
+
+    def test_valid_assets(self):
+        self.assertEqual(
+            validate_assets(self.config), []
+        )
+
+    def test_missing_music(self):
+        self.config["settings"]["audio"]["music"][
+            "src"
+        ] = "audio/music/__missing_test__.mp3"
+
+        errors = validate_assets(self.config)
+
+        self.assertTrue(
+            any(
+                "Asset not found" in error
+                for error in errors
+            )
+        )
+
+    def test_path_traversal(self):
+        errors = validate_asset(
+            "../outside.mp3",
+            "Test asset",
+            AUDIO_EXTENSIONS,
+        )
+
+        self.assertTrue(errors)
+
+    def test_absolute_path(self):
+        errors = validate_asset(
+            "C:/outside.mp3",
+            "Test asset",
+            AUDIO_EXTENSIONS,
+        )
+
+        self.assertTrue(errors)
+
+    def test_unsupported_asset_extension(self):
+        errors = validate_asset(
+            "audio/test.exe",
+            "Test asset",
+            AUDIO_EXTENSIONS,
+        )
+
+        self.assertTrue(
+            any(
+                "Unsupported file format" in error
+                for error in errors
+            )
+        )
+
+    # -----------------------------------------
+    # JSON and encoding tests
+    # -----------------------------------------
+
+    def test_utf8_encoding(self):
+        with tempfile.TemporaryDirectory() as folder:
+
+            path = Path(folder) / "utf8.json"
+
+            self.config["title"] = "$1,000 ÷ 1.05"
+
+            path.write_text(
+                json.dumps(
+                    self.config,
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+
+            loaded = load_config(path)
+
+            self.assertEqual(
+                loaded["title"],
+                "$1,000 ÷ 1.05",
+            )
+
+    def test_utf8_bom_encoding(self):
+        with tempfile.TemporaryDirectory() as folder:
+
+            path = Path(folder) / "bom.json"
+
+            path.write_text(
+                json.dumps(self.config),
+                encoding="utf-8-sig",
+            )
+
+            self.assertEqual(
+                load_config(path),
+                self.config,
+            )
+
+    def test_invalid_json(self):
+        with tempfile.TemporaryDirectory() as folder:
+
+            path = Path(folder) / "invalid.json"
+
+            path.write_text(
+                "{invalid json",
+                encoding="utf-8",
+            )
+
+            self.assertTrue(
+                validate_file(path)
+            )
+
+
+class TestNarrationManifest(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+
+        cls.original_config = load_config(CONFIG_PATH)
+
+        manifest_path = get_manifest_path(
+            cls.original_config["id"]
+        )
+
+        if not manifest_path.is_file():
+            raise unittest.SkipTest(
+                "Generated narration manifest is unavailable."
+            )
+
+        cls.original_manifest = load_manifest(
+            manifest_path
+        )
+
+    def setUp(self):
+
+        self.config = copy.deepcopy(
+            self.original_config
+        )
+
+        self.manifest = copy.deepcopy(
+            self.original_manifest
+        )
+
+    def test_valid_manifest(self):
+        self.assertEqual(
+            validate_manifest(
+                self.config,
+                self.manifest,
+            ),
+            [],
+        )
+
+    def test_outdated_narration(self):
+        self.config["scenes"][0]["narration"] = (
+            "Changed narration for testing."
+        )
+
+        errors = validate_manifest(
+            self.config,
+            self.manifest,
+        )
+
+        self.assertTrue(
+            any(
+                "outdated" in error.lower()
+                for error in errors
+            )
+        )
+
+    def test_wrong_video_id(self):
+        self.manifest["videoId"] = "wrong-video"
+
+        self.assertTrue(
+            validate_manifest(
+                self.config,
+                self.manifest,
+            )
+        )
+
+    def test_missing_narration_entry(self):
+        self.manifest["scenes"].pop(0)
+
+        self.assertTrue(
+            validate_manifest(
+                self.config,
+                self.manifest,
+            )
+        )
+
+    def test_duplicate_narration_entry(self):
+        self.manifest["scenes"].append(
+            copy.deepcopy(
+                self.manifest["scenes"][0]
+            )
+        )
+
+        self.assertTrue(
+            validate_manifest(
+                self.config,
+                self.manifest,
+            )
+        )
+
+    def test_invalid_audio_duration(self):
+        self.manifest["scenes"][0][
+            "audioDuration"
+        ] = -5
+
+        self.assertTrue(
+            validate_manifest(
+                self.config,
+                self.manifest,
+            )
+        )
+
+    def test_missing_narration_audio(self):
+        self.manifest["scenes"][0]["audio"] = (
+            "audio/narration/__missing_test__.mp3"
+        )
+
+        self.assertTrue(
+            validate_manifest(
+                self.config,
+                self.manifest,
+            )
+        )
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
