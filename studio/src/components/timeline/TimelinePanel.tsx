@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
     Film,
@@ -11,6 +11,7 @@ import {
 
 import Panel from "../ui/Panel";
 import IconButton from "../ui/IconButton";
+
 import type { SidebarScene } from "../layout/SceneSidebar";
 
 type TimelinePanelProps = {
@@ -26,10 +27,59 @@ export default function TimelinePanel({
 }: TimelinePanelProps) {
     const [zoom, setZoom] = useState(1);
 
+    const timelineScrollRef =
+        useRef<HTMLDivElement>(null);
+
+    const selectedBlockRef =
+        useRef<HTMLButtonElement>(null);
+
+    // Automatically scroll to the selected scene
+    useEffect(() => {
+        const container = timelineScrollRef.current;
+        const block = selectedBlockRef.current;
+
+        if (!container || !block) return;
+
+        const containerRect =
+            container.getBoundingClientRect();
+
+        const blockRect =
+            block.getBoundingClientRect();
+
+        const labels =
+            container.querySelector(".timeline-labels");
+
+        const labelWidth =
+            labels?.getBoundingClientRect().width ?? 0;
+
+        const visibleLeft =
+            containerRect.left + labelWidth;
+
+        const visibleRight =
+            containerRect.left + container.clientWidth;
+
+        const availableWidth =
+            visibleRight - visibleLeft;
+
+        if (availableWidth <= 0) return;
+
+        if (blockRect.left < visibleLeft) {
+            container.scrollLeft +=
+                blockRect.left - visibleLeft - 8;
+        } else if (blockRect.right > visibleRight) {
+            container.scrollLeft +=
+                blockRect.width > availableWidth
+                    ? blockRect.left - visibleLeft
+                    : blockRect.right - visibleRight + 8;
+        }
+    }, [selectedSceneId, scenes, zoom]);
+
+    // Calculate scene positions
     let elapsed = 0;
 
     const timelineScenes = scenes.map((scene) => {
         const start = elapsed;
+
         elapsed += scene.durationInSeconds;
 
         return {
@@ -39,36 +89,46 @@ export default function TimelinePanel({
         };
     });
 
+    // Calculate timeline dimensions
     const totalDuration = elapsed;
+
     const pixelsPerSecond = 20 * zoom;
+
     const timelineWidth = Math.max(
         300,
         totalDuration * pixelsPerSecond
     );
 
+    // Determine selected scene
     const selectedScene = timelineScenes.find(
         (scene) => scene.id === selectedSceneId
     );
 
     const playhead = selectedScene?.start ?? 0;
 
+    // Generate timeline ruler ticks
     const tickInterval = zoom >= 2 ? 2 : 5;
 
     const ticks = Array.from(
         {
             length:
-                Math.floor(totalDuration / tickInterval) + 1,
+                Math.floor(
+                    totalDuration / tickInterval
+                ) + 1,
         },
         (_, index) => index * tickInterval
     );
 
+    // Format seconds as MM:SS
     const formatTime = (seconds: number) => {
         const minutes = Math.floor(seconds / 60);
+
         const remaining = Math.floor(seconds % 60);
 
-        return `${String(minutes).padStart(2, "0")}:${String(
-            remaining
-        ).padStart(2, "0")}`;
+        return `${String(minutes).padStart(
+            2,
+            "0"
+        )}:${String(remaining).padStart(2, "0")}`;
     };
 
     return (
@@ -88,7 +148,10 @@ export default function TimelinePanel({
                         disabled={zoom <= 0.5}
                         onClick={() =>
                             setZoom((value) =>
-                                Math.max(0.5, value - 0.25)
+                                Math.max(
+                                    0.5,
+                                    value - 0.25
+                                )
                             )
                         }
                     />
@@ -103,15 +166,23 @@ export default function TimelinePanel({
                         disabled={zoom >= 3}
                         onClick={() =>
                             setZoom((value) =>
-                                Math.min(3, value + 0.25)
+                                Math.min(
+                                    3,
+                                    value + 0.25
+                                )
                             )
                         }
                     />
                 </div>
             }
         >
-            <div className="timeline-scroll">
+            <div
+                ref={timelineScrollRef}
+                className="timeline-scroll"
+            >
                 <div className="timeline-layout">
+
+                    {/* Track labels */}
                     <div className="timeline-labels">
                         <div className="timeline-ruler-label">
                             Tracks
@@ -138,10 +209,14 @@ export default function TimelinePanel({
                         </div>
                     </div>
 
+                    {/* Timeline content */}
                     <div
                         className="timeline-content"
-                        style={{ width: timelineWidth }}
+                        style={{
+                            width: timelineWidth,
+                        }}
                     >
+                        {/* Time ruler */}
                         <div className="timeline-ruler">
                             {ticks.map((tick) => (
                                 <div
@@ -160,15 +235,25 @@ export default function TimelinePanel({
                             ))}
                         </div>
 
+                        {/* Video track */}
                         <div className="timeline-track">
                             {timelineScenes.map(
                                 (scene, index) => (
                                     <button
                                         key={scene.id}
+                                        ref={
+                                            scene.id ===
+                                            selectedSceneId
+                                                ? selectedBlockRef
+                                                : undefined
+                                        }
                                         type="button"
                                         aria-pressed={
                                             scene.id ===
                                             selectedSceneId
+                                        }
+                                        aria-label={
+                                            `Scene ${index + 1}: ${scene.name}`
                                         }
                                         className={`timeline-scene ${
                                             scene.id ===
@@ -180,6 +265,7 @@ export default function TimelinePanel({
                                             left:
                                                 scene.start *
                                                 pixelsPerSecond,
+
                                             width:
                                                 scene.durationInSeconds *
                                                 pixelsPerSecond,
@@ -200,24 +286,28 @@ export default function TimelinePanel({
                             )}
                         </div>
 
+                        {/* Narration track */}
                         <div className="timeline-track">
                             <span className="timeline-empty-track">
                                 No narration
                             </span>
                         </div>
 
+                        {/* Background music track */}
                         <div className="timeline-track">
                             <span className="timeline-empty-track">
                                 No background music
                             </span>
                         </div>
 
+                        {/* Sound effects track */}
                         <div className="timeline-track">
                             <span className="timeline-empty-track">
                                 No sound effects
                             </span>
                         </div>
 
+                        {/* Timeline playhead */}
                         <div
                             className="timeline-playhead"
                             style={{

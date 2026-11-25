@@ -1,17 +1,24 @@
-import { useRef, useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
-    Monitor,
     Clapperboard,
     Play,
     SkipBack,
     SkipForward,
+    Volume2,
     Maximize,
     Minimize,
-    Volume2,
+    Monitor,
 } from "lucide-react";
 
 import IconButton from "../ui/IconButton";
+
+import type { BackgroundConfig } from "@engine/types/engine";
+
+import {
+    DEFAULT_BACKGROUND,
+    resolveBackground,
+} from "../../utils/backgroundUtils";
 
 type PreviewWorkspaceProps = {
     sceneName?: string;
@@ -19,15 +26,7 @@ type PreviewWorkspaceProps = {
     width?: number;
     height?: number;
     fps?: number;
-};
-
-const formatTime = (seconds: number): string => {
-    const minutes = Math.floor(seconds / 60);
-    const remaining = Math.floor(seconds % 60);
-
-    return `${String(minutes).padStart(2, "0")}:${String(
-        remaining
-    ).padStart(2, "0")}`;
+    background?: BackgroundConfig;
 };
 
 export default function PreviewWorkspace({
@@ -36,16 +35,23 @@ export default function PreviewWorkspace({
     width = 720,
     height = 1280,
     fps = 30,
+    background = DEFAULT_BACKGROUND,
 }: PreviewWorkspaceProps) {
-    const workspaceRef = useRef<HTMLDivElement>(null);
+    const workspaceRef =
+        useRef<HTMLDivElement>(null);
 
-    const [isFullscreen, setIsFullscreen] = useState(false);
-    const [fullscreenError, setFullscreenError] = useState("");
+    const [isFullscreen, setIsFullscreen] =
+        useState(false);
+
+    const [error, setError] = useState("");
+
+    const resolved = resolveBackground(background);
 
     useEffect(() => {
         const handleFullscreenChange = () => {
             setIsFullscreen(
-                document.fullscreenElement === workspaceRef.current
+                document.fullscreenElement ===
+                workspaceRef.current
             );
         };
 
@@ -63,40 +69,72 @@ export default function PreviewWorkspace({
     }, []);
 
     const toggleFullscreen = async () => {
-        setFullscreenError("");
-
         try {
-            if (document.fullscreenElement === workspaceRef.current) {
+            setError("");
+
+            if (document.fullscreenElement) {
                 await document.exitFullscreen();
             } else {
-                await workspaceRef.current?.requestFullscreen();
+                await workspaceRef.current
+                    ?.requestFullscreen();
             }
         } catch {
-            setFullscreenError(
-                "Fullscreen is unavailable in this browser."
-            );
+            setError("Fullscreen is unavailable.");
         }
     };
 
+    const formatTime = (seconds: number) => {
+        const minutes = Math.floor(seconds / 60);
+        const remaining = Math.floor(seconds % 60);
+
+        return `${String(minutes).padStart(2, "0")}:${String(
+            remaining
+        ).padStart(2, "0")}`;
+    };
+
+    const isDarkBackground = (color: string) => {
+        const hex = color.replace("#", "");
+
+        const red = parseInt(hex.slice(0, 2), 16);
+        const green = parseInt(hex.slice(2, 4), 16);
+        const blue = parseInt(hex.slice(4, 6), 16);
+
+        const brightness =
+            (red * 299 + green * 587 + blue * 114)
+            / 1000;
+
+        return brightness < 145;
+    };
+
+    const foreground = isDarkBackground(
+        resolved.color
+    )
+        ? "#FAF7EE"
+        : "#222222";
+
+    const gridPercentage =
+        ((resolved.gridSize ?? 40) / width) * 100;
+
+    const gridHeightPercentage =
+        ((resolved.gridSize ?? 40) / height) * 100;
+
     return (
         <div
-            ref={workspaceRef}
             className="preview-workspace"
+            ref={workspaceRef}
         >
-            <header className="preview-toolbar">
-                <div className="preview-toolbar-title">
+            <div className="preview-toolbar">
+                <div className="preview-title">
                     <Monitor size={16} />
-                    <span>Preview</span>
+                    <strong>Preview</strong>
                 </div>
 
-                <span className="preview-scene-name">
-                    {sceneName}
-                </span>
+                <span>{sceneName}</span>
 
                 <span className="preview-resolution">
                     {width} × {height}
                 </span>
-            </header>
+            </div>
 
             <div className="preview-stage">
                 <div
@@ -106,44 +144,74 @@ export default function PreviewWorkspace({
                         width: `min(100cqw, ${
                             (width / height) * 100
                         }cqh)`,
+                        backgroundColor: resolved.color,
+                        backgroundImage: "none",
+                        color: foreground,
+                        position: "relative",
+                        overflow: "hidden",
                     }}
                 >
-                    <Clapperboard size={42} />
+                    {resolved.type === "grid" && (
+                        <div
+                            className="preview-background-grid"
+                            style={{
+                                backgroundImage: `
+                                    linear-gradient(
+                                        to right,
+                                        ${resolved.gridColor} 1px,
+                                        transparent 1px
+                                    ),
+                                    linear-gradient(
+                                        to bottom,
+                                        ${resolved.gridColor} 1px,
+                                        transparent 1px
+                                    )
+                                `,
+                                backgroundSize:
+                                    `${gridPercentage}% ` +
+                                    `${gridHeightPercentage}%`,
+                                opacity:
+                                    resolved.opacity ?? 0.35,
+                            }}
+                        />
+                    )}
 
-                    <strong>{sceneName}</strong>
+                    <div className="preview-canvas-content">
+                        <Clapperboard size={36} />
 
-                    <span>
-                        {width} × {height}
-                    </span>
+                        <strong>{sceneName}</strong>
+
+                        <span>
+                            {width} × {height}
+                        </span>
+                    </div>
                 </div>
             </div>
 
             <div className="preview-controls">
-                <div className="preview-timecode">
-                    <strong>00:00</strong>
-
-                    <span>
-                        / {formatTime(durationInSeconds)}
-                    </span>
-                </div>
+                <span className="preview-timecode">
+                    00:00 / {formatTime(durationInSeconds)}
+                </span>
 
                 <div className="preview-playback">
                     <IconButton
                         icon={<SkipBack size={18} />}
-                        label="Previous scene"
+                        label="Previous frame"
                         disabled
                     />
 
-                    <IconButton
-                        icon={<Play size={22} />}
-                        label="Play video"
+                    <button
+                        type="button"
                         className="preview-play-button"
+                        aria-label="Play preview"
                         disabled
-                    />
+                    >
+                        <Play size={20} />
+                    </button>
 
                     <IconButton
                         icon={<SkipForward size={18} />}
-                        label="Next scene"
+                        label="Next frame"
                         disabled
                     />
                 </div>
@@ -166,21 +234,21 @@ export default function PreviewWorkspace({
                                 ? "Exit fullscreen"
                                 : "Fullscreen"
                         }
-                        onClick={toggleFullscreen}
                         disabled={!document.fullscreenEnabled}
+                        onClick={toggleFullscreen}
                     />
                 </div>
             </div>
 
-            <footer className="preview-information">
+            <div className="preview-footer">
                 <span>
                     {width} × {height} · {fps} FPS
                 </span>
 
                 <span>
-                    {fullscreenError || "Preview Mode"}
+                    {error || "Preview Mode"}
                 </span>
-            </footer>
+            </div>
         </div>
     );
 }

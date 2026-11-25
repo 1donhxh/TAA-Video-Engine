@@ -1,36 +1,65 @@
 import {
-    SlidersHorizontal,
     Film,
     Clock,
-    Palette,
-    Move,
-    Maximize2,
-    Sparkles,
+    AlertTriangle,
 } from "lucide-react";
 
 import Panel from "../ui/Panel";
-import type { SidebarScene } from "../layout/SceneSidebar";
+import NumberField from "../ui/NumberField";
+import BackgroundInspector from "./BackgroundInspector";
+
+import type { SceneConfig } from "../../types/scene";
+import type { BackgroundConfig } from "@engine/types/engine";
+
+import {
+    getVideoTiming,
+    TIMING_LIMITS,
+} from "../../utils/timingUtils";
 
 type PropertiesInspectorProps = {
-    scene?: SidebarScene;
-    onSceneChange: (scene: SidebarScene) => void;
+    scene?: SceneConfig;
+    scenes: SceneConfig[];
+    projectBackground: BackgroundConfig;
+    width?: number;
+    height?: number;
+    onSceneChange: (scene: SceneConfig) => void;
 };
 
 export default function PropertiesInspector({
     scene,
+    scenes,
+    projectBackground,
+    width = 720,
+    height = 1280,
     onSceneChange,
 }: PropertiesInspectorProps) {
+    const timing = getVideoTiming(scenes);
+
     if (!scene) {
         return (
             <Panel title="Properties">
                 <div className="panel-placeholder">
-                    <SlidersHorizontal size={28} />
-                    <p>No Selection</p>
-                    <span>Select a scene to edit its properties.</span>
+                    <Film size={28} />
+                    <span>
+                        Select a scene to edit its properties.
+                    </span>
                 </div>
             </Panel>
         );
     }
+
+    const updateScene = (
+        changes: Partial<SceneConfig>
+    ) => {
+        onSceneChange({
+            ...scene,
+            ...changes,
+            id: scene.id,
+        });
+    };
+
+    const timingMode =
+        scene.timingMode ?? "auto";
 
     return (
         <Panel
@@ -38,150 +67,246 @@ export default function PropertiesInspector({
             className="properties-inspector"
         >
             <div className="inspector-selection">
-                <div className="inspector-selection-icon">
-                    <Film size={20} />
-                </div>
+                <Film size={20} />
 
                 <div>
-                    <strong>Scene Properties</strong>
-                    <span>{scene.id}</span>
+                    <strong>{scene.name}</strong>
+                    <span>Scene properties</span>
                 </div>
             </div>
 
             <section className="inspector-section">
-                <h3>
-                    <Film size={15} />
-                    General
-                </h3>
+                <h3>General</h3>
 
-                <label className="inspector-field">
-                    <span>Scene Name</span>
+                <label>
+                    <span>Scene name</span>
 
                     <input
                         type="text"
                         value={scene.name}
                         maxLength={80}
                         onChange={(event) =>
-                            onSceneChange({
-                                ...scene,
+                            updateScene({
                                 name: event.target.value,
                             })
                         }
-                    />
-                </label>
-            </section>
-
-            <section className="inspector-section">
-                <h3>
-                    <Clock size={15} />
-                    Timing
-                </h3>
-
-                <label className="inspector-field">
-                    <span>Duration (seconds)</span>
-
-                    <input
-                        type="number"
-                        min={1}
-                        max={60}
-                        step={0.5}
-                        value={scene.durationInSeconds}
-                        onChange={(event) => {
-                            const value =
-                                event.target.valueAsNumber;
-
-                            if (
-                                Number.isFinite(value) &&
-                                value >= 1 &&
-                                value <= 60
-                            ) {
-                                onSceneChange({
-                                    ...scene,
-                                    durationInSeconds: value,
-                                });
-                            }
+                        onBlur={() => {
+                            updateScene({
+                                name:
+                                    scene.name.trim() ||
+                                    "Untitled Scene",
+                            });
                         }}
                     />
                 </label>
-
-                <label className="inspector-field">
-                    <span>Timing Mode</span>
-
-                    <select disabled defaultValue="auto">
-                        <option value="auto">Automatic</option>
-                        <option value="fixed">Fixed</option>
-                    </select>
-                </label>
             </section>
 
             <section className="inspector-section">
-                <h3>
-                    <Palette size={15} />
-                    Appearance
-                </h3>
+                <h3>Timing</h3>
 
-                <label className="inspector-field">
-                    <span>Background Type</span>
+                <label>
+                    <span>Timing mode</span>
 
-                    <select disabled defaultValue="grid">
-                        <option value="grid">Grid</option>
-                        <option value="solid">Solid</option>
+                    <select
+                        value={timingMode}
+                        onChange={(event) =>
+                            updateScene({
+                                timingMode:
+                                    event.target.value ===
+                                    "auto"
+                                        ? "auto"
+                                        : "fixed",
+                            })
+                        }
+                    >
+                        <option value="fixed">
+                            Fixed
+                        </option>
+
+                        <option value="auto">
+                            Automatic
+                        </option>
                     </select>
                 </label>
 
-                <label className="inspector-field">
-                    <span>Background Color</span>
+                <p className="timing-description">
+                    {timingMode === "auto"
+                        ? "The engine adjusts scene timing based on narration and visual animations."
+                        : "Preserves the configured duration as a baseline and extends it when necessary."}
+                </p>
 
-                    <div className="inspector-color-field">
+                <NumberField
+                    key={`${scene.id}-duration`}
+                    label="Duration (seconds)"
+                    value={scene.durationInSeconds}
+                    min={1}
+                    max={60}
+                    step={0.5}
+                    onChange={(value) =>
+                        updateScene({
+                            durationInSeconds: value,
+                        })
+                    }
+                />
+
+                <NumberField
+                    key={`${scene.id}-minimum`}
+                    label="Minimum duration"
+                    value={
+                        scene.minimumDuration ??
+                        TIMING_LIMITS.defaultMinimumDuration
+                    }
+                    min={1}
+                    max={60}
+                    step={0.5}
+                    onChange={(value) =>
+                        updateScene({
+                            minimumDuration: value,
+                        })
+                    }
+                />
+
+                <NumberField
+                    key={`${scene.id}-padding`}
+                    label="Narration padding"
+                    value={
+                        scene.narrationPadding ??
+                        TIMING_LIMITS.defaultNarrationPadding
+                    }
+                    min={0}
+                    max={10}
+                    step={0.25}
+                    onChange={(value) =>
+                        updateScene({
+                            narrationPadding: value,
+                        })
+                    }
+                />
+
+                <p className="timing-description">
+                    Padding adds extra time after
+                    narration finishes.
+                </p>
+            </section>
+
+            <section className="inspector-section">
+                <h3>Video Duration</h3>
+
+                <div className="timing-budget">
+                    <div className="timing-budget-header">
+                        <Clock size={16} />
+
+                        <strong>
+                            {timing.totalDuration.toFixed(1)}s
+                            {" / "}
+                            {TIMING_LIMITS.maximumVideoDuration}s
+                        </strong>
+                    </div>
+
+                    <div
+                        className="timing-budget-track"
+                        role="progressbar"
+                        aria-label="Video duration budget"
+                        aria-valuemin={0}
+                        aria-valuemax={60}
+                        aria-valuenow={Math.min(
+                            60,
+                            timing.totalDuration
+                        )}
+                    >
+                        <div
+                            className={`timing-budget-fill ${
+                                timing.exceedsLimit
+                                    ? "timing-budget-fill--danger"
+                                    : ""
+                            }`}
+                            style={{
+                                width: `${Math.min(
+                                    100,
+                                    timing.percentage
+                                )}%`,
+                            }}
+                        />
+                    </div>
+
+                    {timing.exceedsLimit ? (
+                        <div
+                            className="timing-warning"
+                            role="status"
+                        >
+                            <AlertTriangle size={16} />
+
+                            <span>
+                                Video exceeds the
+                                60-second target by{" "}
+                                {timing.exceededDuration
+                                    .toFixed(1)}s.
+                            </span>
+                        </div>
+                    ) : (
+                        <span className="timing-remaining">
+                            {timing.remainingDuration
+                                .toFixed(1)}s remaining
+                        </span>
+                    )}
+
+                    <p className="timing-description">
+                        Final duration may change
+                        after narration optimization.
+                    </p>
+                </div>
+            </section>
+
+            <BackgroundInspector
+                key={scene.id}
+                projectBackground={projectBackground}
+                sceneBackground={scene.background}
+                onChange={(background) =>
+                    updateScene({ background })
+                }
+            />
+
+            <section className="inspector-section">
+                <h3>Transform</h3>
+
+                <div className="inspector-placeholder">
+                    Select a visual element to edit
+                    its position.
+                </div>
+            </section>
+
+            <section className="inspector-section">
+                <h3>Dimensions</h3>
+
+                <div className="inspector-grid">
+                    <label>
+                        <span>Width</span>
+
                         <input
-                            type="color"
-                            value="#edeef1"
+                            type="number"
+                            value={width}
                             disabled
                         />
-
-                        <span>#EDEEF1</span>
-                    </div>
-                </label>
-            </section>
-
-            <section className="inspector-section">
-                <h3>
-                    <Move size={15} />
-                    Transform
-                </h3>
-
-                <div className="inspector-empty">
-                    Select an element to edit its position.
-                </div>
-            </section>
-
-            <section className="inspector-section">
-                <h3>
-                    <Maximize2 size={15} />
-                    Dimensions
-                </h3>
-
-                <div className="inspector-field-grid">
-                    <label className="inspector-field">
-                        <span>Width</span>
-                        <input value="720" disabled />
                     </label>
 
-                    <label className="inspector-field">
+                    <label>
                         <span>Height</span>
-                        <input value="1280" disabled />
+
+                        <input
+                            type="number"
+                            value={height}
+                            disabled
+                        />
                     </label>
                 </div>
             </section>
 
             <section className="inspector-section">
-                <h3>
-                    <Sparkles size={15} />
-                    Animation
-                </h3>
+                <h3>Animation</h3>
 
-                <div className="inspector-empty">
-                    Select an element to configure animations.
+                <div className="inspector-placeholder">
+                    Element animation controls
+                    will be available in a later phase.
                 </div>
             </section>
         </Panel>

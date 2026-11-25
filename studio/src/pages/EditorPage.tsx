@@ -3,13 +3,31 @@ import { useState } from "react";
 import EditorLayout from "../components/layout/EditorLayout";
 import EditorToolbar from "../components/layout/EditorToolbar";
 import SceneSidebar from "../components/layout/SceneSidebar";
+import DeleteSceneDialog from "../components/layout/DeleteSceneDialog";
 import PreviewWorkspace from "../components/preview/PreviewWorkspace";
 import PropertiesInspector from "../components/inspector/PropertiesInspector";
 import TimelinePanel from "../components/timeline/TimelinePanel";
 
-import type { SidebarScene } from "../components/layout/SceneSidebar";
+import { useSceneKeyboard } from "../hooks/useSceneKeyboard";
+
+import type {
+    SidebarScene,
+} from "../components/layout/SceneSidebar";
+
+import type {
+    SceneConfig,
+    SceneMoveDirection,
+} from "../types/scene";
+
+import { validateTiming } from "../utils/timingUtils";
+
+import {
+    resolveBackground,
+    validateBackground,
+} from "../utils/backgroundUtils";
 
 import { useProjectStore } from "../store/projectStore";
+import { useSceneStore } from "../store/sceneStore";
 
 export default function EditorPage() {
     const project = useProjectStore((state) =>
@@ -26,10 +44,69 @@ export default function EditorPage() {
         (state) => state.updateProjectConfig
     );
 
-    const [selectedSceneId, setSelectedSceneId] =
-        useState<string | null>(null);
+    const selection = useSceneStore(
+        (state) => state.selection
+    );
+
+    const selectScene = useSceneStore(
+        (state) => state.selectScene
+    );
+
+    const clearSelection = useSceneStore(
+        (state) => state.clearSelection
+    );
+
+    const addScene = useSceneStore(
+        (state) => state.addScene
+    );
+
+    const duplicateScene = useSceneStore(
+        (state) => state.duplicateScene
+    );
+
+    const deleteScene = useSceneStore(
+        (state) => state.deleteScene
+    );
+
+    const moveScene = useSceneStore(
+        (state) => state.moveScene
+    );
 
     const [isDirty, setIsDirty] = useState(false);
+    const [error, setError] = useState("");
+
+    const [pendingDeleteId, setPendingDeleteId] =
+        useState<string | null>(null);
+
+    const keyboardScenes =
+        project?.config.scenes ?? [];
+
+    const keyboardSelectedId =
+        keyboardScenes.find(
+            (scene) =>
+                selection?.projectId === project?.id &&
+                scene.id === selection?.sceneId
+        )?.id ??
+        keyboardScenes[0]?.id ??
+        null;
+
+    useSceneKeyboard({
+        sceneIds: keyboardScenes.map(
+            (scene) => scene.id
+        ),
+
+        selectedSceneId: keyboardSelectedId,
+
+        enabled:
+            Boolean(project) &&
+            pendingDeleteId === null,
+
+        onSelectScene: (sceneId) => {
+            if (project) {
+                selectScene(project.id, sceneId);
+            }
+        },
+    });
 
     if (!project) {
         return (
@@ -46,90 +123,305 @@ export default function EditorPage() {
     const config = project.config;
 
     const scenes: SidebarScene[] =
-        config.scenes.map((scene) => ({
-            id: scene.id,
-            name: scene.name,
-            durationInSeconds: scene.durationInSeconds,
-        }));
+    config.scenes.map((scene) => ({
+        id: scene.id,
+
+        name: scene.name,
+
+        durationInSeconds:
+            scene.durationInSeconds,
+
+        background: resolveBackground(
+            config.settings.background,
+            scene.background
+        ),
+
+        elementCount:
+            scene.elements.length,
+
+        hasNarration:
+            Boolean(scene.narration?.trim()),
+
+        soundEffectCount:
+            scene.soundEffects?.length ?? 0,
+
+        timingMode:
+            scene.timingMode ?? "auto",
+    }));
 
     const selectedScene =
         scenes.find(
-            (scene) => scene.id === selectedSceneId
+            (scene) =>
+                selection?.projectId === project.id &&
+                scene.id === selection.sceneId
         ) ?? scenes[0];
 
     const activeSceneId =
         selectedScene?.id ?? null;
 
-    const updateScene = (
-        updatedScene: SidebarScene
-    ) => {
-        const updatedConfig = {
-            ...config,
-
-            scenes: config.scenes.map((scene) =>
-                scene.id === updatedScene.id
-                    ? {
-                          ...scene,
-                          name: updatedScene.name,
-                          durationInSeconds:
-                              updatedScene.durationInSeconds,
-                      }
-                    : scene
-            ),
-        };
-
-        updateProjectConfig(
-            project.id,
-            updatedConfig
+    const selectedSceneConfig =
+        config.scenes.find(
+            (scene) => scene.id === activeSceneId
         );
 
+    const activeBackground = resolveBackground(
+        config.settings.background,
+        selectedSceneConfig?.background
+    );
+
+    const pendingDeleteScene =
+        config.scenes.find(
+            (scene) => scene.id === pendingDeleteId
+        );
+
+    const handleSelectScene = (
+        sceneId: string
+    ) => {
+        selectScene(project.id, sceneId);
+    };
+
+    const handleAddScene = () => {
+        try {
+            addScene(project.id);
+
+            setIsDirty(true);
+            setError("");
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Unable to add scene."
+            );
+        }
+    };
+
+    const handleDuplicateScene = (
+        sceneId: string
+    ) => {
+        try {
+            duplicateScene(project.id, sceneId);
+
+            setIsDirty(true);
+            setError("");
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Unable to duplicate scene."
+            );
+        }
+    };
+
+    const handleRequestDelete = (
+        sceneId: string
+    ) => {
+        if (config.scenes.length <= 1) {
+            setError(
+                "A project must contain at least one scene."
+            );
+
+            return;
+        }
+
+        setPendingDeleteId(sceneId);
+    };
+
+    const handleConfirmDelete = () => {
+        if (!pendingDeleteId) {
+            throw new Error("No scene selected.");
+        }
+
+        deleteScene(
+            project.id,
+            pendingDeleteId
+        );
+
+        setPendingDeleteId(null);
         setIsDirty(true);
+        setError("");
+    };
+
+    const handleMoveScene = (
+        sceneId: string,
+        direction: SceneMoveDirection
+    ) => {
+        try {
+            const moved = moveScene(
+                project.id,
+                sceneId,
+                direction
+            );
+
+            if (moved) {
+                setIsDirty(true);
+            }
+
+            setError("");
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Unable to move scene."
+            );
+        }
+    };
+
+    const handleBack = () => {
+        clearSelection();
+        closeProject();
+    };
+
+    const updateScene = (
+        updatedScene: SceneConfig
+    ) => {
+        try {
+            validateTiming(updatedScene);
+
+            if (updatedScene.background) {
+                validateBackground(
+                    updatedScene.background
+                );
+            }
+
+            const latestProject =
+                useProjectStore
+                    .getState()
+                    .projects.find(
+                        (item) => item.id === project.id
+                    );
+
+            if (!latestProject) {
+                throw new Error("Project not found.");
+            }
+
+            const exists =
+                latestProject.config.scenes.some(
+                    (scene) =>
+                        scene.id === updatedScene.id
+                );
+
+            if (!exists) {
+                throw new Error("Scene not found.");
+            }
+
+            const updatedConfig = {
+                ...latestProject.config,
+
+                scenes:
+                    latestProject.config.scenes.map(
+                        (scene) =>
+                            scene.id === updatedScene.id
+                                ? updatedScene
+                                : scene
+                    ),
+            };
+
+            updateProjectConfig(
+                project.id,
+                updatedConfig
+            );
+
+            setIsDirty(true);
+            setError("");
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Unable to update scene."
+            );
+        }
     };
 
     return (
-        <EditorLayout
-            toolbar={
-                <EditorToolbar
-                    projectName={project.name}
-                    isDirty={isDirty}
-                    onBack={closeProject}
-                />
-            }
+        <>
+            <EditorLayout
+                toolbar={
+                    <EditorToolbar
+                        projectName={project.name}
+                        isDirty={isDirty}
+                        onBack={handleBack}
+                    />
+                }
 
-            sidebar={
-                <SceneSidebar
-                    scenes={scenes}
-                    selectedSceneId={activeSceneId}
-                    onSelectScene={setSelectedSceneId}
-                />
-            }
+                sidebar={
+                    <SceneSidebar
+                        scenes={scenes}
+                        selectedSceneId={activeSceneId}
+                        onSelectScene={handleSelectScene}
+                        onAddScene={handleAddScene}
+                        onDuplicateScene={
+                            handleDuplicateScene
+                        }
+                        onDeleteScene={
+                            handleRequestDelete
+                        }
+                        onMoveScene={
+                            handleMoveScene
+                        }
+                    />
+                }
 
-            preview={
-                <PreviewWorkspace
-                    sceneName={selectedScene?.name}
-                    durationInSeconds={
-                        selectedScene?.durationInSeconds ?? 0
+                preview={
+                    <PreviewWorkspace
+                        sceneName={selectedScene?.name}
+                        durationInSeconds={
+                            selectedScene?.durationInSeconds ?? 0
+                        }
+                        width={config.settings.width}
+                        height={config.settings.height}
+                        fps={config.settings.fps}
+                        background={activeBackground}
+                    />
+                }
+
+                inspector={
+                    <PropertiesInspector
+                        scene={selectedSceneConfig}
+                        scenes={config.scenes}
+                        projectBackground={
+                            config.settings.background
+                        }
+                        width={config.settings.width}
+                        height={config.settings.height}
+                        onSceneChange={updateScene}
+                    />
+                }
+
+                timeline={
+                    <TimelinePanel
+                        scenes={scenes}
+                        selectedSceneId={activeSceneId}
+                        onSelectScene={handleSelectScene}
+                    />
+                }
+            />
+
+            {pendingDeleteScene && (
+                <DeleteSceneDialog
+                    key={pendingDeleteScene.id}
+                    scene={pendingDeleteScene}
+                    onClose={() =>
+                        setPendingDeleteId(null)
                     }
-                    width={config.settings.width}
-                    height={config.settings.height}
-                    fps={config.settings.fps}
+                    onConfirm={handleConfirmDelete}
                 />
-            }
+            )}
 
-            inspector={
-                <PropertiesInspector
-                    scene={selectedScene}
-                    onSceneChange={updateScene}
-                />
-            }
+            {error && (
+                <div
+                    className="editor-error-toast"
+                    role="alert"
+                >
+                    <span>{error}</span>
 
-            timeline={
-                <TimelinePanel
-                    scenes={scenes}
-                    selectedSceneId={activeSceneId}
-                    onSelectScene={setSelectedSceneId}
-                />
-            }
-        />
+                    <button
+                        type="button"
+                        onClick={() => setError("")}
+                    >
+                        Dismiss
+                    </button>
+                </div>
+            )}
+        </>
     );
 }
