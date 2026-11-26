@@ -1,7 +1,7 @@
 import type { DynamicVideoConfig } from "@engine/types/scene";
 import type { StudioProject } from "../types/project";
 
-function isObject(
+export function isObject(
     value: unknown
 ): value is Record<string, unknown> {
     return (

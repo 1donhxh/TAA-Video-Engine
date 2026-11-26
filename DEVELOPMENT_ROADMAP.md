@@ -1,7 +1,7 @@
 # The Animated Answer Video Engine and TAA Studio development audit
 
 **Audit date:** 2026-11-25, Jamaica
-**Current development phase:** **8.13 - Production and Export, IN PROGRESS.** Checkpoint **8.13.2.3** is complete for the mixed-media acceptance fixture. The pushed stabilization baseline is `f3e038358b8b0fba854663ef8eff00597c9d6fac`. Production controls remain open.
+**Current development checkpoint:** **8.12.2 - Portable project backup and conflict recovery**, implemented and browser-tested. **8.13 - Production and Export** remains in progress. The mixed-media checkpoint was pushed at `22700f26a0a8e46aca68578ce7e942a5c9f0d128`.
 
 ## Scope and methodology
 
@@ -20,7 +20,7 @@ The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 
 | 5 Dynamic Video Engine | PARTIALLY IMPLEMENTED | 95% | Working rendering, with divergent Studio and CLI contracts |
 | 6 Audio and Synchronization | PARTIALLY IMPLEMENTED | 85% | Online narration and mixing exist, offline narration is a stub |
 | 7 Production Automation | PARTIALLY IMPLEMENTED | 92% | Tagged legacy CLI and passing tests, with Studio interoperability gaps |
-| 8 Visual Video Editor | IN PROGRESS | 79% | Local editing, autosave and mixed-media MP4 confirmed, production hardening outstanding |
+| 8 Visual Video Editor | IN PROGRESS | 81% | Portable backup and tab recovery verified alongside local editing and mixed-media MP4. Production hardening remains open. |
 
 ## Hierarchical roadmap
 
@@ -215,7 +215,7 @@ The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 
   - **8.12.1.2 Manual Save and debounced autosave · COMPLETE** — persistence and toolbar wiring.
   - **8.12.1.3 Reload recovery · COMPLETE** — two-scene project survived browser refresh.
   - **8.12.1.4 Concurrent write protection · COMPLETE** at implementation level — revision check rejects stale tabs.
-- **8.12.2 Portable backup and conflict recovery · NOT STARTED** — origin-specific storage and import exist. No project JSON download or merge/recovery flow.
+- **8.12.2 Portable backup and conflict recovery · COMPLETE** - versioned project backups, restore as separate copies on conflict, and IndexedDB recovery for stale tabs.
 - **8.12.3 Cross-device sync · DEFERRED** — no hosted storage service.
 
 #### 8.13 Production and Export · IN PROGRESS · 65%
@@ -284,7 +284,7 @@ The committed starting point was 8.5. Four 8.6 foundation files already existed 
 | --- | --- | --- |
 | P0 | Embedded media breaks Python handoff | Studio accepts data URLs, while scripts/pipeline/asset_validator.py expects public-relative files. Align validation or extract assets into project-local files during handoff. |
 | P1 | Automatic timing behavior differs by entry point | Studio exposes the setting but calculateTimeline uses stored duration. Local export deliberately preserves that timing. CLI calculateMetadata can optimize it. Either apply automatic timing explicitly in Studio or clarify the controls. |
-| P1 | Save conflict lacks recovery beyond memory | The revision guard protects the newer saved state, but a stale tab has no portable backup or merge action. Add JSON download/reimport and conflict recovery. Test quota and concurrent writes. |
+| P1 | Storage quota and very large project backups | Tab recovery and backup download are available. Browser storage exhaustion and maximum-size performance remain untested. |
 | P1 | Limited render lifecycle | The browser shows a busy label and waits for one response. No numeric progress, user cancellation, retry history, or actionable export report. |
 | P1 | Offline provider is a stub | Piper returns false for configuration and raises NotImplementedError. Implement or clearly disable the option. |
 | P1 | No repeatable Studio regression gate | Python tests cover original production modules, primarily without launching the real renderer. Browser storage, editor interactions and Vite export need automated coverage. |
@@ -343,11 +343,22 @@ Run `python tests/mixed_media_acceptance.py` with Studio running on port 5174 an
 - Changed files: tests/mixed_media_acceptance.py, this roadmap, and refreshed Graphify outputs. No app defects were exposed by the fixture. No production code changes, staging, commit, push, merge or tag in this pass.
 - Proposed follow-up commit for approval: test(studio): verify mixed-media preview and export parity.
 
+## Phase 8.12.2 acceptance evidence
+
+- Download a project backup from its dashboard card and use **Restore Backup** to import it. Version 1 stores one complete project, including embedded media and scene settings. Bundled media references are preserved and external paths still require access to their original assets. The file limit is 128 MiB.
+- The browser acceptance test used the dashboard controls and two real tabs sharing IndexedDB. It checked mixed-media round-trip equality, including an embedded effect, invalid JSON, unsupported backup version, malformed effects, repeated duplicate imports, simultaneous edits, durable recovery, and preservation of the existing project.
+- A conflict pauses autosave in the stale tab. Recovery retains the newer saved workspace and adds this tab's edited projects as separate copies. Stale deletions are skipped. Field-level merges and cross-device sync are outside this checkpoint.
+- Reproduce with a fresh Studio server on port 5176, `python tests/mixed_media_acceptance.py --generate-only`, and `node tests/studio_backup_acceptance.mjs`. The generated fixture stays in the ignored output directory.
+- All six regression gates passed, including 133 Python tests. Vite reported the existing category of chunk-size warning on the 762.22 kB Studio bundle.
+- The mixed-media endpoint regression passed on port 5174 with render concurrency one. The MP4 retained 96 H.264 frames at 360 × 640 and 24 FPS, stereo AAC, and the previous visual and audio measurements. An earlier run on the temporary port 5176 server returned HTTP 500 after an FFmpeg access violation. The successful rerun used the established server after the build finished. Render stability across concurrent development workloads remains unverified.
+- Changes cover the project backup utility, import validation reuse, project store and IndexedDB persistence, dashboard/card/dialog and toolbar controls, the app recovery notice, and the browser acceptance test. No IndexedDB schema migration was needed.
+- Graphify was refreshed after testing. The updated graph has 1,559 nodes and 3,148 edges and answers queries for backup parsing and conflict recovery.
+
 ## Recommended implementation order
 
-1. Review the mixed-media acceptance changes. The four stabilization commits are pushed and the stabilization checkpoint is backed up.
+1. Review the portable backup and conflict recovery changes.
 2. Keep the 8.13.2.3 acceptance fixture in regression coverage. Mixed-media timing, assets and streams were verified.
-3. Stabilize portable project backup and conflict recovery. Align Studio and Python asset handling before connecting production profiles and reports.
+3. Align Studio and Python asset handling before connecting production profiles and reports.
 4. Add export progress, cancellation and recoverable errors, then presets and quality options.
 5. Add repeatable Studio/browser tests and CI. Run Windows, performance and accessibility checks.
 6. Finish the editing scope intended for 2.0. Prioritize the script/manifest workflow or explicitly defer it, then complete high-value visual/audio controls.

@@ -10,6 +10,7 @@ import type {
 import type { DynamicVideoConfig } from "@engine/types/scene";
 
 import { createProject } from "../utils/createProject";
+import { availableProjectCopy } from "../utils/projectBackup";
 
 type ProjectStore = {
     projects: StudioProject[];
@@ -20,7 +21,7 @@ type ProjectStore = {
     viewMode: ProjectViewMode;
 
     addProject: (options: CreateProjectOptions) => string;
-    importProject: (project: StudioProject) => string;
+    importProject: (project: StudioProject, restore?: boolean) => string;
 
     openProject: (id: string) => void;
     closeProject: () => void;
@@ -58,18 +59,20 @@ export const useProjectStore = create<ProjectStore>(
             return project.id;
         },
 
-        importProject: (project) => {
+        importProject: (project, restore = false) => {
             const exists = get().projects.some(
                 (item) => item.id === project.id
             );
 
-            if (exists) {
+            if (exists && !restore) {
                 throw new Error(
                     "A project with this ID already exists."
                 );
             }
 
-            const importedProject = structuredClone(project);
+            const importedProject = structuredClone(restore
+                ? availableProjectCopy(project, get().projects)
+                : project);
 
             set((state) => ({
                 projects: [

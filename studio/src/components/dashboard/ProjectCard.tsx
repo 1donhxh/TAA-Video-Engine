@@ -7,6 +7,7 @@ import {
     Copy,
     Trash2,
     FolderOpen,
+    Download,
 } from "lucide-react";
 
 import Button from "../ui/Button";
@@ -22,6 +23,7 @@ import {
 type ProjectCardProps = {
     project: StudioProject;
     onOpen?: (id: string) => void;
+    onBackup: () => void;
     onRename?: (id: string) => void;
     onDuplicate?: (id: string) => void;
     onDelete?: (id: string) => void;
@@ -30,6 +32,7 @@ type ProjectCardProps = {
 export default function ProjectCard({
     project,
     onOpen,
+    onBackup,
     onRename,
     onDuplicate,
     onDelete,
@@ -118,6 +121,7 @@ export default function ProjectCard({
                     </Button>
 
                     <div className="project-card-tools">
+                        <IconButton icon={<Download size={15} />} label="Download project backup" onClick={onBackup} />
                         <IconButton
                             icon={<Pencil size={15} />}
                             label="Rename project"

@@ -3,6 +3,8 @@ import type { StudioProject } from "../types/project";
 type Snapshot = { revision: number; projects: StudioProject[] };
 const key = "workspace";
 
+export class ProjectSaveConflict extends Error {}
+
 export function openProjectDatabase(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
         const request = indexedDB.open("taa-studio", 1);
@@ -37,7 +39,7 @@ export function saveProjectSnapshot(database: IDBDatabase, snapshot: Snapshot): 
         };
         transaction.oncomplete = () => resolve(revision);
         transaction.onabort = () => reject(conflict
-            ? new Error("Another Studio tab saved newer changes. This tab’s edits are still in memory.")
+            ? new ProjectSaveConflict("Another Studio tab saved newer changes. This tab's edits are still in memory.")
             : transaction.error ?? new Error("The save was interrupted."));
     });
 }

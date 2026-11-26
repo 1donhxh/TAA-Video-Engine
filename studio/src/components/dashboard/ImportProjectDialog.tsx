@@ -13,17 +13,21 @@ import IconButton from "../ui/IconButton";
 import type { StudioProject } from "../../types/project";
 
 import { importProjectFromFile } from "../../utils/importProject";
+import { backupLimitMB, readProjectBackup } from "../../utils/projectBackup";
 import { getProjectDuration } from "../../utils/createProject";
 
 type ImportProjectDialogProps = {
     onClose: () => void;
     onImport: (project: StudioProject) => void;
+    restore?: boolean;
 };
 
 export default function ImportProjectDialog({
     onClose,
     onImport,
+    restore = false,
 }: ImportProjectDialogProps) {
+    const action = restore ? "Restore Backup" : "Import Project";
     const dialogRef = useRef<HTMLDialogElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const requestId = useRef(0);
@@ -63,7 +67,7 @@ export default function ImportProjectDialog({
 
         try {
             const imported =
-                await importProjectFromFile(file);
+                await (restore ? readProjectBackup(file) : importProjectFromFile(file));
 
             if (currentRequest === requestId.current) {
                 setProject(imported);
@@ -113,7 +117,7 @@ export default function ImportProjectDialog({
                     <FileJson size={22} />
 
                     <h2 id="import-project-title">
-                        Import Project
+                        {action}
                     </h2>
                 </div>
 
@@ -126,7 +130,9 @@ export default function ImportProjectDialog({
 
             <div className="studio-dialog-content">
                 <p className="dialog-description">
-                    Import an existing TAA video configuration.
+                    {restore
+                        ? "Restore a TAA Studio project backup. If its name or ID is already in use, Studio creates a separate project."
+                        : "Import an existing TAA video configuration."}
                 </p>
 
                 <input
@@ -168,7 +174,7 @@ export default function ImportProjectDialog({
                         Or drag and drop it here
                     </span>
 
-                    <span>Maximum file size: 5 MB</span>
+                    <span>Maximum file size: {restore ? backupLimitMB : 5} MB</span>
                 </button>
 
                 {fileName && (
@@ -188,7 +194,7 @@ export default function ImportProjectDialog({
                     <div className="import-success">
                         <div className="import-success-heading">
                             <CheckCircle size={20} />
-                            Configuration accepted
+                            {restore ? "Backup accepted" : "Configuration accepted"}
                         </div>
 
                         <strong>{project.name}</strong>
@@ -231,7 +237,7 @@ export default function ImportProjectDialog({
                     disabled={!project || loading}
                     onClick={handleImport}
                 >
-                    Import Project
+                    {action}
                 </Button>
             </div>
         </dialog>

@@ -32,6 +32,8 @@ export default function EditorToolbar({
         pending: "Unsaved changes",
         saving: "Saving…",
         error: "Save unavailable",
+        conflict: "Save conflict",
+        recovering: "Recovering.",
     }[status];
     return (
         <div className="studio-toolbar">
@@ -74,7 +76,7 @@ export default function EditorToolbar({
 
                 <span
                     className={`project-status ${
-                            status === "pending" || status === "error"
+                            status === "pending" || status === "error" || status === "conflict"
                             ? "project-status--dirty"
                             : ""
                     }`}
@@ -90,7 +92,7 @@ export default function EditorToolbar({
                     disabled
                 />
 
-                <Button disabled={status === "loading" || status === "saving"} onClick={() => void saveProjects()}>
+                <Button disabled={status === "loading" || status === "saving" || status === "conflict" || status === "recovering"} onClick={() => void saveProjects()}>
                     <Save size={16} />
                     Save
                 </Button>

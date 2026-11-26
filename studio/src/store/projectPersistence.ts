@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { useProjectStore } from "./projectStore";
-import { loadProjectSnapshot, openProjectDatabase, saveProjectSnapshot } from "./projectDatabase";
+import { loadProjectSnapshot, openProjectDatabase, ProjectSaveConflict, saveProjectSnapshot } from "./projectDatabase";
+import { availableProjectCopy } from "../utils/projectBackup";
 
-type SaveStatus = "loading" | "saved" | "pending" | "saving" | "error";
+type SaveStatus = "loading" | "saved" | "pending" | "saving" | "error" | "conflict" | "recovering";
 export const useProjectSaveStatus = create<{ status: SaveStatus; message: string }>(() => ({
     status: "loading", message: "",
 }));
@@ -23,8 +24,9 @@ const setStatus = (status: SaveStatus, message = "") => {
 
 export async function saveProjects(): Promise<void> {
     window.clearTimeout(scheduled);
-    if (!database) return;
+    if (!database || recoveryRequired()) return;
     if (inFlight) await inFlight;
+    if (recoveryRequired()) return;
     if (inFlight) return saveProjects();
 
     const projects = useProjectStore.getState().projects;
@@ -36,9 +38,49 @@ export async function saveProjects(): Promise<void> {
         savedProjects = projects;
         setStatus(useProjectStore.getState().projects === projects ? "saved" : "pending");
     }).catch((error: unknown) => {
-        setStatus("error", error instanceof Error ? error.message : "Unable to save Studio projects.");
+        setStatus(error instanceof ProjectSaveConflict ? "conflict" : "error",
+            error instanceof Error ? error.message : "Unable to save Studio projects.");
     }).finally(() => { inFlight = undefined; });
     await inFlight;
+}
+
+function recoveryRequired(): boolean {
+    const { status } = useProjectSaveStatus.getState();
+    return status === "conflict" || status === "recovering";
+}
+
+export function projectsWithLocalChanges(projects: typeof savedProjects): typeof savedProjects {
+    const baseline = new Set(savedProjects);
+    return projects.filter((project) => !baseline.has(project));
+}
+
+export async function recoverConflictingProjects(): Promise<void> {
+    if (!database || useProjectSaveStatus.getState().status !== "conflict") return;
+    setStatus("recovering");
+    const local = useProjectStore.getState().projects;
+    try {
+        const latest = await loadProjectSnapshot(database);
+        const recovered = [...latest.projects];
+        for (const project of projectsWithLocalChanges(local)) {
+            recovered.push(availableProjectCopy(project, recovered, true));
+        }
+        const nextRevision = recovered.length === latest.projects.length
+            ? latest.revision
+            : await saveProjectSnapshot(database, { revision: latest.revision, projects: recovered });
+
+        if (useProjectStore.getState().projects !== local) {
+            setStatus("conflict", "More edits arrived during recovery. Recover again to save those edits.");
+            return;
+        }
+        revision = nextRevision;
+        savedProjects = recovered;
+        useProjectStore.setState({ projects: recovered, activeProjectId: null });
+        setStatus("saved", recovered.length === latest.projects.length
+            ? "Loaded the latest saved workspace."
+            : "Recovered this tab's edits as separate projects. The latest saved originals are in your workspace.");
+    } catch (error) {
+        setStatus("conflict", error instanceof Error ? error.message : "Recovery failed. Your local edits remain available.");
+    }
 }
 
 export async function startProjectPersistence(): Promise<void> {
@@ -66,7 +108,7 @@ export async function startProjectPersistence(): Promise<void> {
 
     useProjectStore.subscribe((state, previous) => {
         if (state.projects === previous.projects) return;
-        if (!database) return;
+        if (!database || recoveryRequired()) return;
         setStatus("pending");
         window.clearTimeout(scheduled);
         scheduled = window.setTimeout(() => void saveProjects(), 500);

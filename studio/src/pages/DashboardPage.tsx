@@ -4,6 +4,7 @@ import {
     Lightbulb,
     Plus,
     FileJson,
+    ArchiveRestore,
     Settings,
     FolderOpen,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import type {
 
 import { useProjectStore } from "../store/projectStore";
 import { getVisibleProjects } from "../store/projectSelectors";
+import { downloadProjectBackup } from "../utils/projectBackup";
 
 import type {
     CreateProjectOptions,
@@ -38,8 +40,8 @@ export default function DashboardPage() {
     const [showCreateDialog, setShowCreateDialog] =
         useState(false);
 
-    const [showImportDialog, setShowImportDialog] =
-        useState(false);
+    const [importMode, setImportMode] = useState<"import" | "restore" | null>(null);
+    const [backupError, setBackupError] = useState("");
 
     const [activeAction, setActiveAction] =
         useState<ActiveProjectAction | null>(null);
@@ -120,7 +122,7 @@ export default function DashboardPage() {
     const handleImportProject = (
         project: StudioProject
     ) => {
-        importProject(project);
+        importProject(project, importMode === "restore");
         setSearchQuery("");
         setSortOption("recent");
     };
@@ -223,7 +225,7 @@ export default function DashboardPage() {
                         type="button"
                         className="dashboard-action"
                         onClick={() =>
-                            setShowImportDialog(true)
+                            setImportMode("import")
                         }
                     >
                         <div className="dashboard-action-icon">
@@ -236,9 +238,15 @@ export default function DashboardPage() {
                             Open an existing JSON configuration.
                         </span>
                     </button>
+                    <button type="button" className="dashboard-action" onClick={() => setImportMode("restore")}>
+                        <div className="dashboard-action-icon"><ArchiveRestore size={28} /></div>
+                        <strong>Restore Backup</strong>
+                        <span>Open a portable TAA Studio backup.</span>
+                    </button>
                 </section>
 
                 <section className="dashboard-projects">
+                    {backupError && <p role="alert">{backupError}</p>}
                     <div className="dashboard-projects-heading">
                         <div>
                             <h2>
@@ -308,6 +316,14 @@ export default function DashboardPage() {
                                     key={project.id}
                                     project={project}
                                     onOpen={openProject}
+                                    onBackup={() => {
+                                        setBackupError("");
+                                        try {
+                                            downloadProjectBackup(project);
+                                        } catch (error) {
+                                            setBackupError(error instanceof Error ? error.message : "Unable to download backup.");
+                                        }
+                                    }}
                                     onRename={(id) =>
                                         handleProjectAction(
                                             id,
@@ -348,10 +364,11 @@ export default function DashboardPage() {
                 />
             )}
 
-            {showImportDialog && (
+            {importMode && (
                 <ImportProjectDialog
+                    restore={importMode === "restore"}
                     onClose={() =>
-                        setShowImportDialog(false)
+                        setImportMode(null)
                     }
                     onImport={handleImportProject}
                 />
