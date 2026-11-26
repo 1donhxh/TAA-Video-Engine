@@ -37,11 +37,14 @@ for (const stream of [server.stdout, server.stderr]) {
 }
 
 const jobs = "/__taa/export/jobs";
-async function request(path, method = "GET", body) {
+async function request(path, method = "GET", body, preset) {
     try {
         return await fetch(base + path, {
-            method, body, signal: AbortSignal.timeout(45_000),
-            headers: { Origin: base, Connection: "close", ...(body ? { "Content-Type": "application/json" } : {}) },
+            method, body, signal: AbortSignal.timeout(path === "/__taa/export" ? 180_000 : 45_000),
+            headers: {
+                Origin: base, Connection: "close", ...(body ? { "Content-Type": "application/json" } : {}),
+                ...(preset === undefined ? {} : { "x-taa-export-preset": preset }),
+            },
         });
     } catch (error) {
         throw new Error(method + " " + path + " did not respond.", { cause: error });
@@ -58,10 +61,12 @@ async function until(read, check, label) {
     throw new Error("Timed out waiting for " + label);
 }
 
-async function make(path = jobs, body = path === jobs ? config : undefined) {
-    const response = await request(path, "POST", body);
+async function make(path = jobs, body = path === jobs ? config : undefined, preset, expected = preset ?? "high") {
+    const response = await request(path, "POST", body, preset);
     assert.equal(response.status, 202, await response.clone().text());
-    return jobs + "/" + (await response.json()).id;
+    const job = await response.json();
+    assert.equal(job.preset, expected);
+    return jobs + "/" + job.id;
 }
 
 async function state(path) {
@@ -85,7 +90,12 @@ async function noExportFiles() {
 try {
     await until(() => fetch(base, { signal: AbortSignal.timeout(3000), headers: { Connection: "close" } })
         .catch(() => null), (response) => response?.ok, "Vite");
-    const broken = await make();
+    const unknownPreset = await request(jobs, "POST", config, "toString");
+    assert.equal(unknownPreset.status, 400);
+    assert.match((await unknownPreset.json()).error, /unknown export quality preset/i);
+    const defaultJob = await make(jobs, config, undefined, "balanced");
+    await waitFor(defaultJob, (job) => job.state === "failed", "default preset snapshot");
+    const broken = await make(jobs, config, "high");
     const failure = await waitFor(broken, (job) => job.state === "failed", "preflight failure");
     assert.match(failure.error, /ffmpeg is missing, invalid, or crashed/i);
     console.log("Missing FFmpeg produced an actionable failure.");
@@ -110,12 +120,38 @@ try {
     const retry = await make(rendering + "/retry");
     const finished = await waitFor(retry, (job) => job.state === "completed", "successful retry");
     assert.equal(finished.frames, 96);
+    assert.equal(finished.preset, "high");
     assert.equal(finished.total, 96);
     const download = await request(retry + "/download");
     assert.equal(download.status, 200);
     assert.equal(download.headers.get("content-type"), "video/mp4");
     await writeFile(join(output, "lifecycle-retry.mp4"), Buffer.from(await download.arrayBuffer()));
     await noExportFiles();
+    const qualities = new Map();
+    for (const preset of ["balanced", "compact", undefined]) {
+        const label = preset ?? "omitted-header";
+        let response;
+        if (preset === undefined) {
+            response = await request("/__taa/export", "POST", config);
+        } else {
+            const path = await make(jobs, config, preset);
+            const job = await waitFor(path, (value) => value.state === "completed", label);
+            assert.equal(job.frames, 96);
+            assert.equal(job.total, 96);
+            response = await request(path + "/download");
+        }
+        assert.equal(response.status, 200);
+        assert.equal(response.headers.get("content-type"), "video/mp4");
+        const video = Buffer.from(await response.arrayBuffer());
+        await writeFile(join(output, label + ".mp4"), video);
+        const crf = /\bcrf=(\d+(?:\.\d+)?)/.exec(video.toString("latin1"));
+        assert(crf, label + " has no x264 CRF metadata");
+        qualities.set(label, Number(crf[1]));
+        console.log(label + " encoder CRF " + crf[1]);
+        await noExportFiles();
+    }
+    assert.equal(qualities.get("compact"), 28);
+    assert.equal(qualities.get("balanced"), qualities.get("omitted-header"));
     console.log("PASS: actual frame counts, duplicate rejection, FFmpeg preflight failure and retry, active cancellation and retry, download, and temporary cleanup.");
 } catch (error) {
     await writeFile(join(output, "export-lifecycle.log"), logs);

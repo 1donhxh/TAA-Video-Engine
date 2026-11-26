@@ -11,7 +11,8 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import type { Plugin } from "vite";
 import { validateImportedConfig } from "../src/utils/importProject";
-import { exportIsActive, type ExportStatus } from "../src/types/exportJob";
+import { defaultExportPreset, exportIsActive, exportPresetHeader, exportPresets, isExportPreset,
+    type ExportPreset, type ExportStatus } from "../src/types/exportJob";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const run = promisify(execFile);
@@ -38,8 +39,8 @@ function respond(response: ServerResponse, status: number, body: object) {
     response.end(JSON.stringify(body));
 }
 
-function snapshot({ id, state, frames, total, error, cancelling }: Job): ExportStatus {
-    return { id, state, frames, total, error, cancelling };
+function snapshot({ id, preset, state, frames, total, error, cancelling }: Job): ExportStatus {
+    return { id, preset, state, frames, total, error, cancelling };
 }
 
 function terminate(child?: ChildProcess): Promise<unknown> {
@@ -99,10 +100,12 @@ async function mediaDirectory() {
 
 function render(job: Job, directory: string, binaries: string) {
     return new Promise<void>((resolve, reject) => {
+        const { crf } = exportPresets[job.preset];
         const child = fork(join(root, "studio", "server", "renderWorker.cjs"), [
             "render", join(root, "src", "index.ts"), "DynamicVideo", join(directory, "video.mp4"),
             "--props=" + join(directory, "props.json"), "--codec=h264", "--concurrency=1",
             "--log=info", "--disallow-parallel-encoding", "--binaries-directory=" + binaries,
+            ...(crf === null ? [] : ["--crf=" + crf]),
         ], {
             cwd: root, windowsHide: true, detached: !windows,
             env: { ...process.env, TMP: directory, TEMP: directory, TMPDIR: directory },
@@ -199,8 +202,8 @@ export default function studioExport(): Plugin {
         }
     }
 
-    function start(config: string) {
-        const job: Job = { id: randomUUID(), state: "queued", config, downloads: 0 };
+    function start(config: string, preset: ExportPreset) {
+        const job: Job = { id: randomUUID(), state: "queued", config, preset, downloads: 0 };
         current = job;
         job.done = new Promise<void>((resolve) => setImmediate(resolve)).then(() => execute(job));
         return job;
@@ -259,6 +262,12 @@ export default function studioExport(): Plugin {
                 fail(response, 415, "Expected a Studio project.");
                 return;
             }
+            const preset = request.headers[exportPresetHeader] ?? defaultExportPreset;
+            if (!isExportPreset(preset)) {
+                request.resume();
+                fail(response, 400, "Unknown export quality preset. Choose Compact, Balanced, or High Quality.");
+                return;
+            }
             const chunks: Buffer[] = [];
             let size = 0;
             for await (const chunk of request) {
@@ -287,7 +296,7 @@ export default function studioExport(): Plugin {
                 return;
             }
             const previous = current;
-            const job = start(JSON.stringify({ config, preserveSceneTiming: true }));
+            const job = start(JSON.stringify({ config, preserveSceneTiming: true }), preset);
             if (previous) {
                 clearTimeout(previous.expiry);
                 void cleanup(previous).catch(console.error);
@@ -326,7 +335,7 @@ export default function studioExport(): Plugin {
                 fail(response, 409, "The previous export's temporary files could not be removed. See the Studio terminal.");
                 return;
             }
-            respond(response, 202, snapshot(start(job.config)));
+            respond(response, 202, snapshot(start(job.config, job.preset)));
         } else if (match[2] === "download" && request.method === "GET") {
             await download(job, response);
         } else {

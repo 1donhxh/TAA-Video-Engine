@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
     Lightbulb,
     ArrowLeft,
@@ -12,12 +13,12 @@ import Button from "../ui/Button";
 import IconButton from "../ui/IconButton";
 import { saveProjects, useProjectSaveStatus } from "../../store/projectPersistence";
 import type { useStudioExport } from "../../hooks/useStudioExport";
-import { exportIsActive } from "../../types/exportJob";
+import { defaultExportPreset, exportIsActive, exportPresets, isExportPreset, type ExportPreset } from "../../types/exportJob";
 
 type EditorToolbarProps = {
     projectName?: string;
     onBack?: () => void;
-    onExport?: () => void;
+    onExport?: (preset: ExportPreset) => void;
     exportJob: ReturnType<typeof useStudioExport>;
 };
 
@@ -28,6 +29,7 @@ export default function EditorToolbar({
     exportJob,
 }: EditorToolbarProps) {
     const { job, pending, error, cancel, retry } = exportJob;
+    const [preset, setPreset] = useState<ExportPreset>(defaultExportPreset);
     const exporting = exportIsActive(job);
     const exportLabel = job?.cancelling ? "Cancelling…" : job && {
         queued: "Queued",
@@ -110,10 +112,22 @@ export default function EditorToolbar({
                     Save
                 </Button>
 
+                {onExport && <select
+                    aria-label="Export quality"
+                    value={preset}
+                    disabled={exporting || pending}
+                    onChange={(event) => {
+                        const value = event.currentTarget.value;
+                        if (isExportPreset(value)) setPreset(value);
+                    }}
+                >
+                    {Object.entries(exportPresets).map(([id, option]) =>
+                        <option key={id} value={id}>{option.label}</option>)}
+                </select>}
                 <Button
                     variant="primary"
                     disabled={!onExport || exporting || pending}
-                    onClick={onExport}
+                    onClick={() => onExport?.(preset)}
                     title={!onExport ? "MP4 export is available in the local Studio dev server." : undefined}
                 >
                     <Download size={16} />
@@ -121,7 +135,7 @@ export default function EditorToolbar({
                 </Button>
                 {exporting && <Button disabled={job?.cancelling} onClick={() => void cancel()}>Cancel export</Button>}
                 {(job?.state === "failed" || job?.state === "cancelled") &&
-                    <Button disabled={pending} onClick={retry}>Retry original export</Button>}
+                    <Button disabled={pending} onClick={retry}>Retry {exportPresets[job.preset].label}</Button>}
             </div>
             {(exportLabel || error) && <section className="project-storage-notice" aria-label="MP4 export">
                 {exportLabel && <span role="status">{exportLabel}</span>}

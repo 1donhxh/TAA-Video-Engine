@@ -584,7 +584,7 @@ export default function EditorPage({ studioExport }: { studioExport: ReturnType<
             <EditorLayout
                 toolbar={
                     <EditorToolbar
-                        onExport={import.meta.env.DEV ? () => studioExport.start(config, project.name) : undefined}
+                        onExport={import.meta.env.DEV ? (preset) => studioExport.start(config, project.name, preset) : undefined}
                         exportJob={studioExport}
                         projectName={project.name}
                         onBack={handleBack}
