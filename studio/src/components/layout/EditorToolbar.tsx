@@ -31,11 +31,13 @@ export default function EditorToolbar({
     const { job, pending, error, cancel, retry } = exportJob;
     const [preset, setPreset] = useState<ExportPreset>(defaultExportPreset);
     const exporting = exportIsActive(job);
+    const verification = job?.verification;
     const exportLabel = job?.cancelling ? "Cancelling…" : job && {
         queued: "Queued",
         preparing: "Preparing",
         rendering: "Rendering",
         encoding: "Encoding",
+        verifying: "Verifying MP4",
         completed: pending ? "Downloading…" : "Export complete",
         cancelled: "Export cancelled",
         failed: "Export failed",
@@ -145,7 +147,17 @@ export default function EditorToolbar({
                         {" "}{job.frames} / {job.total} frames
                     </div>
                 )}
-                {(error || job?.error) && <p role="alert">{error || job?.error}</p>}
+                {verification?.passed && <p>
+                    Verified MP4 · {verification.width} × {verification.height} · {Number(verification.fps.toFixed(3))} FPS ·{" "}
+                    {verification.frames} frames · {verification.durationSeconds.toFixed(2)} s ·{" "}
+                    {(verification.sizeBytes / 1024).toFixed(1)} KiB · H.264 · {verification.audioCodec ? "AAC audio" : "Silent"}
+                </p>}
+                {verification?.passed === false && <div role="alert">
+                    <ul>{verification.issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>
+                    <p>{verification.action}</p>
+                </div>}
+                {(error || (verification?.passed !== false && job?.error)) &&
+                    <p role="alert">{error || job?.error}</p>}
             </section>}
         </div>
     );

@@ -1,7 +1,7 @@
 # The Animated Answer Video Engine and TAA Studio development audit
 
 **Audit date:** 2026-11-25, Jamaica
-**Current development checkpoint:** **8.13.3.3 - Export progress, cancellation and retry**, verified against local Studio jobs. The Studio and Python interoperability checkpoint was pushed at `d7f38b21caa5f243a1f3bb80c9c84dc6466820cd`. Export presets and production reports remain open.
+**Current development checkpoint:** **8.13.3.4 - Export diagnostics, integrity and quality reports**, verified in the Windows lifecycle suite and local editor smoke test. The diagnostics changes are uncommitted on `feature/taa-studio`, based on the pushed quality-presets checkpoint `d4c4ec68fbc99c4afafcad3fa96c8fb8cd14a3f5`.
 
 ## Scope and methodology
 
@@ -231,7 +231,7 @@ The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 
   - **8.13.3.1 Use project dimensions and FPS · COMPLETE** — active config passed through.
   - **8.13.3.2 Export quality presets · COMPLETE** - Studio presets passed live render and regression validation. Alternate output shapes remain separate.
   - **8.13.3.3 Numeric progress, cancellation and retry · COMPLETE** - Studio exposes export job stages and actual Remotion frame counts, with cancellation, original-snapshot retry and media-tool preflight.
-  - **8.13.3.4 Export diagnostics, integrity and quality reports · NOT STARTED** in Studio — Python checks exist.
+  - **8.13.3.4 Export diagnostics, integrity and quality reports - COMPLETE** - Studio verifies the rendered MP4 and reports verified properties or failed checks. Live Windows acceptance and a local toolbar smoke test passed.
 - **8.13.4 Hosted and static-build rendering · DEFERRED** — local Vite server supplies the renderer endpoint.
 
 #### 8.14 Testing and Optimization · PARTIALLY IMPLEMENTED · 35%
@@ -387,6 +387,28 @@ Run `python tests/mixed_media_acceptance.py` with Studio running on port 5174 an
 - The test used existing compatible local FFmpeg/FFprobe tools, including the ignored compatibility shim from Phase 7.9.1. The bundled Windows binary failure remains open. Studio preflights the selected executables and points to the terminal and override when they fail.
 - The current job and retry configuration are held in memory for the local server session. An undownloaded completed output expires after ten minutes. Durable history and multi-user export queues remain outside this phase.
 
+## Phase 8.13.3.4 output integrity milestone
+
+- Baseline: clean `feature/taa-studio` at `d4c4ec68fbc99c4afafcad3fa96c8fb8cd14a3f5`, matching the local origin tracking ref and the user-verified remote hash. A fresh `git ls-remote` was blocked by GitHub DNS resolution.
+- `studio/server/studioExport.ts` runs the preflighted FFprobe before either export route can publish success. Jobs keep the original project expectations across retry and remain active during the probe. Cancellation and the export deadline abort the probe. Concurrency remains one.
+- New `studio/server/probeStudioExport.ts` bounds FFprobe to 30 seconds and 64 KiB of output. It verifies MP4, H.264, dimensions, frame rate, timeline duration, frame count and readable video packets. It checks AAC and readable audio packets when present and requires AAC for enabled, audible project audio scheduled in the render. This is a packet integrity check. Full media decoding remains a separate Python check.
+- New `tests/studio_export_integrity.mjs` passed against the existing mixed-media fixture. It accepted the valid 360 x 640, 24 FPS, 96-frame MP4 and rejected a dimension mismatch and a truncated file. In PowerShell, set `$env:TAA_REMOTION_BINARIES_DIR=(Resolve-Path out/remotion-system-media-tools).Path` and run `node tests/studio_export_integrity.mjs`. The bundled Windows media-tool crash remains open.
+- Next checkpoint: consult Graphify for `studio/src/types/exportJob.ts`, `useStudioExport`, and the editor toolbar. Expose verified media properties and actionable failures through job status and the editor. Live acceptance is pending for both routes, including silent output, integrity failure with no download, cleanup, cancellation during verification and original-snapshot retry. Use authorized local fixtures and the compatible override. Defer alternate output shapes and legacy Python scaling. Leave the phase uncommitted.
+
+- Validation also passed `npm run lint`, `npm run studio:check`, a TypeScript check including the export server under Studio's existing aliases, and `git diff --check`. Graphify's AST refresh updated `graphify-out/graph.json` and `graphify-out/GRAPH_REPORT.md` (1,640 nodes and 3,374 edges).
+
+## Phase 8.13.3.4 export reporting milestone
+
+- Git baseline remains `d4c4ec68fbc99c4afafcad3fa96c8fb8cd14a3f5` on `feature/taa-studio`, matching the local origin tracking ref. GitHub DNS still blocks a fresh remote check.
+- `studio/src/types/exportJob.ts`, `studio/server/probeStudioExport.ts`, and `studio/server/studioExport.ts` add an active verifying stage and a structured verification result. Successful jobs report dimensions, FPS, frame count, duration, bytes, and stream codecs. Failed integrity checks report specific issues and a next action. The legacy route still returns an MP4 or an error through its existing response contract.
+- `studio/src/components/layout/EditorToolbar.tsx` shows the verifying stage, verified properties or actionable failures. The existing polling and automatic download handle the new stage via the shared active-state predicate. The visible report is retained after temporary download files are removed.
+- `tests/studio_export_integrity.mjs` passed structured success, project mismatch and truncated-file checks. Lint, Studio type checking, the server-inclusive TypeScript check and Studio's production build passed. Vite reported the existing chunk-size warning.
+- `tests/studio_export_lifecycle.mjs --diagnostics` adds live assertions for verified retry and download size, silent output, the original download route, a deliberately truncated render rejected with HTTP 409 on download, cancellation during verification, original-snapshot retry, and cleanup. The test-only probe control runs inside the Vite test process. The managed execution environment returned `EACCES` on HTTP access to a running Vite instance at `127.0.0.1`, blocking live acceptance.
+- Next checkpoint: from the owner's PowerShell, set `$env:TAA_REMOTION_BINARIES_DIR=(Resolve-Path out/remotion-system-media-tools).Path`, then run `node tests/studio_export_lifecycle.mjs --diagnostics`. Verify the toolbar in the local editor, record the results, fix any failures within Phase 8.13.3.4, and keep the work uncommitted. The bundled Windows media-tool crash remains open.
+
+- Acceptance retry at the reported 84% allowance reproduced `connect EACCES` before the first HTTP request reached Vite. An offline check remuxed the existing fixture to a temporary video-only MP4. The export probe accepted it with optional audio, reported a null audio codec, and rejected the same file when AAC was required. The temporary fixture was removed. A subsequent managed PowerShell run reached Vite and passed the live suite.
+
+- Final acceptance (2026-11-26 Jamaica): the managed PowerShell run of `node tests/studio_export_lifecycle.mjs --diagnostics` exited 0 using the compatible local FFmpeg/FFprobe override. It verified both download routes, silent export, corrupt-output rejection with HTTP 409, cancellation during verification, retry from the original snapshot, duplicate prevention, and temporary-file cleanup. The local Chromium toolbar smoke test used intercepted job responses and verified the verifying label, actionable failure, and measured silent-output report. The bundled Windows media-tool crash remains open.
 ## Recommended implementation order
 
 1. Review the portable backup and conflict recovery changes.

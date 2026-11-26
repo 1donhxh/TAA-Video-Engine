@@ -13,8 +13,31 @@ const config = await readFile(join(output, "mixed-media-project.json"));
 const sandbox = await mkdtemp(join(output, "export-lifecycle-"));
 const tools = join(sandbox, "tools");
 const scratch = join(sandbox, "scratch");
+const diagnostics = process.argv.includes("--diagnostics");
+const probeControl = join(sandbox, "probe-control");
+const preload = join(sandbox, "probe-control.cjs");
 await cp(source, tools, { recursive: true });
 await mkdir(scratch);
+if (diagnostics) await writeFile(preload, `
+const childProcess = require("node:child_process");
+const { syncBuiltinESMExports } = require("node:module");
+const { promisify } = require("node:util");
+const { readFile, truncate } = require("node:fs/promises");
+const { setTimeout: delay } = require("node:timers/promises");
+const run = promisify(childProcess.execFile);
+const execFile = childProcess.execFile;
+childProcess.execFile = (...args) => execFile(...args);
+// Intercept only Studio's final probe. The render worker uses real tools.
+childProcess.execFile[promisify.custom] = async (file, args, options) => {
+    if (args.includes("-count_packets")) {
+        const mode = await readFile(${JSON.stringify(probeControl)}, "utf8").catch(() => "");
+        if (mode === "hold") await delay(15000, undefined, { signal: options.signal });
+        if (mode === "truncate") await truncate(args.at(-1), 8);
+    }
+    return run(file, args, options);
+};
+syncBuiltinESMExports();
+`);
 const ffmpeg = join(tools, process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg");
 const hidden = ffmpeg + ".disabled";
 await rename(ffmpeg, hidden);
@@ -26,7 +49,7 @@ await once(listener, "listening");
 const { port } = listener.address();
 await new Promise((done) => listener.close(done));
 const base = "http://127.0.0.1:" + port;
-const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--config",
+const server = spawn(process.execPath, [...(diagnostics ? ["--require", preload] : []), "node_modules/vite/bin/vite.js", "--config",
     "studio/vite.config.ts", "--port", String(port)], {
     env: { ...process.env, TAA_REMOTION_BINARIES_DIR: tools, TMP: scratch, TEMP: scratch, TMPDIR: scratch },
     stdio: ["ignore", "pipe", "pipe"],
@@ -89,7 +112,12 @@ async function noExportFiles() {
 
 try {
     await until(() => fetch(base, { signal: AbortSignal.timeout(3000), headers: { Connection: "close" } })
-        .catch(() => null), (response) => response?.ok, "Vite");
+        .catch((error) => {
+            if (error.cause?.code === "EACCES" || error.cause?.code === "EPERM") {
+                throw new Error("Loopback access to the local Vite server was denied.", { cause: error });
+            }
+            return null;
+        }), (response) => response?.ok, "Vite");
     const unknownPreset = await request(jobs, "POST", config, "toString");
     assert.equal(unknownPreset.status, 400);
     assert.match((await unknownPreset.json()).error, /unknown export quality preset/i);
@@ -122,37 +150,85 @@ try {
     assert.equal(finished.frames, 96);
     assert.equal(finished.preset, "high");
     assert.equal(finished.total, 96);
+    assert.deepEqual(finished.verification, {
+        passed: true, width: 360, height: 640, fps: 24, frames: 96, durationSeconds: 4,
+        sizeBytes: finished.verification?.sizeBytes, videoCodec: "h264", audioCodec: "aac",
+    });
     const download = await request(retry + "/download");
     assert.equal(download.status, 200);
     assert.equal(download.headers.get("content-type"), "video/mp4");
+    assert.equal(Number(download.headers.get("content-length")), finished.verification.sizeBytes);
     await writeFile(join(output, "lifecycle-retry.mp4"), Buffer.from(await download.arrayBuffer()));
     await noExportFiles();
-    const qualities = new Map();
-    for (const preset of ["balanced", "compact", undefined]) {
-        const label = preset ?? "omitted-header";
-        let response;
-        if (preset === undefined) {
-            response = await request("/__taa/export", "POST", config);
-        } else {
-            const path = await make(jobs, config, preset);
-            const job = await waitFor(path, (value) => value.state === "completed", label);
-            assert.equal(job.frames, 96);
-            assert.equal(job.total, 96);
-            response = await request(path + "/download");
-        }
-        assert.equal(response.status, 200);
-        assert.equal(response.headers.get("content-type"), "video/mp4");
-        const video = Buffer.from(await response.arrayBuffer());
-        await writeFile(join(output, label + ".mp4"), video);
-        const crf = /\bcrf=(\d+(?:\.\d+)?)/.exec(video.toString("latin1"));
-        assert(crf, label + " has no x264 CRF metadata");
-        qualities.set(label, Number(crf[1]));
-        console.log(label + " encoder CRF " + crf[1]);
+    if (diagnostics) {
+        const silentConfig = JSON.parse(config);
+        silentConfig.settings.audio = { narration: { enabled: false }, music: { enabled: false },
+            soundEffects: { enabled: false } };
+        const silent = await make(jobs, JSON.stringify(silentConfig), "balanced");
+        const silentResult = await waitFor(silent, (job) => job.state === "completed", "silent verification");
+        assert.equal(silentResult.verification.passed, true);
+        assert.equal(silentResult.verification.audioCodec, null);
+        const silentDownload = await request(silent + "/download");
+        assert.equal(silentDownload.status, 200);
+        await silentDownload.arrayBuffer();
         await noExportFiles();
+        const legacy = await request("/__taa/export", "POST", config);
+        assert.equal(legacy.status, 200, await legacy.clone().text());
+        assert.equal(legacy.headers.get("content-type"), "video/mp4");
+        await legacy.arrayBuffer();
+        await noExportFiles();
+        await writeFile(probeControl, "truncate");
+        const corrupt = await make(jobs, config, "balanced");
+        const corruptResult = await waitFor(corrupt, (job) => job.state === "failed", "integrity rejection");
+        assert.equal(corruptResult.verification.passed, false);
+        assert.match(corruptResult.verification.action, /retry/i);
+        assert.equal((await request(corrupt + "/download")).status, 409);
+        await noExportFiles();
+        await writeFile(probeControl, "hold");
+        const held = await make(corrupt + "/retry", undefined, undefined, "balanced");
+        await waitFor(held, (job) => job.state === "verifying", "held verification");
+        assert.equal((await request(held, "DELETE")).status, 202);
+        const cancelled = await waitFor(held, (job) => job.state === "cancelled", "probe cancellation");
+        assert.equal(cancelled.verification, undefined);
+        await noExportFiles();
+        await rm(probeControl);
+        const recovered = await make(held + "/retry", undefined, undefined, "balanced");
+        const recoveredResult = await waitFor(recovered, (job) => job.state === "completed", "original snapshot retry");
+        assert.deepEqual(recoveredResult.verification, finished.verification &&
+            { ...finished.verification, sizeBytes: recoveredResult.verification?.sizeBytes });
+        const recoveredDownload = await request(recovered + "/download");
+        assert.equal(recoveredDownload.status, 200);
+        await recoveredDownload.arrayBuffer();
+        await noExportFiles();
+        console.log("PASS: verified retry, silent export, legacy download, integrity rejection, probe cancellation, and cleanup.");
+    } else {
+        const qualities = new Map();
+        for (const preset of ["balanced", "compact", undefined]) {
+            const label = preset ?? "omitted-header";
+            let response;
+            if (preset === undefined) {
+                response = await request("/__taa/export", "POST", config);
+            } else {
+                const path = await make(jobs, config, preset);
+                const job = await waitFor(path, (value) => value.state === "completed", label);
+                assert.equal(job.frames, 96);
+                assert.equal(job.total, 96);
+                response = await request(path + "/download");
+            }
+            assert.equal(response.status, 200);
+            assert.equal(response.headers.get("content-type"), "video/mp4");
+            const video = Buffer.from(await response.arrayBuffer());
+            await writeFile(join(output, label + ".mp4"), video);
+            const crf = /\bcrf=(\d+(?:\.\d+)?)/.exec(video.toString("latin1"));
+            assert(crf, label + " has no x264 CRF metadata");
+            qualities.set(label, Number(crf[1]));
+            console.log(label + " encoder CRF " + crf[1]);
+            await noExportFiles();
+        }
+        assert.equal(qualities.get("compact"), 28);
+        assert.equal(qualities.get("balanced"), qualities.get("omitted-header"));
+        console.log("PASS: actual frame counts, duplicate rejection, FFmpeg preflight failure and retry, active cancellation and retry, download, and temporary cleanup.");
     }
-    assert.equal(qualities.get("compact"), 28);
-    assert.equal(qualities.get("balanced"), qualities.get("omitted-header"));
-    console.log("PASS: actual frame counts, duplicate rejection, FFmpeg preflight failure and retry, active cancellation and retry, download, and temporary cleanup.");
 } catch (error) {
     await writeFile(join(output, "export-lifecycle.log"), logs);
     throw error;

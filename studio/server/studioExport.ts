@@ -10,9 +10,13 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import type { Plugin } from "vite";
+import { AUDIO } from "../../src/config/audio";
+import { calculateTimeline } from "../../src/engine/calculateTimeline";
+import type { DynamicVideoConfig } from "../../src/types/scene";
 import { validateImportedConfig } from "../src/utils/importProject";
 import { defaultExportPreset, exportIsActive, exportPresetHeader, exportPresets, isExportPreset,
     type ExportPreset, type ExportStatus } from "../src/types/exportJob";
+import { ExportVerificationError, probeStudioExport } from "./probeStudioExport";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const run = promisify(execFile);
@@ -21,8 +25,10 @@ const require = createRequire(import.meta.url);
 
 type Job = ExportStatus & {
     config: string;
+    expected: Parameters<typeof probeStudioExport>[2];
     directory?: string;
     child?: ChildProcess;
+    probe?: AbortController;
     cancelled?: boolean;
     timedOut?: boolean;
     expiry?: ReturnType<typeof setTimeout>;
@@ -39,8 +45,23 @@ function respond(response: ServerResponse, status: number, body: object) {
     response.end(JSON.stringify(body));
 }
 
-function snapshot({ id, preset, state, frames, total, error, cancelling }: Job): ExportStatus {
-    return { id, preset, state, frames, total, error, cancelling };
+function snapshot({ id, preset, state, frames, total, error, cancelling, verification }: Job): ExportStatus {
+    return { id, preset, state, frames, total, error, cancelling, verification };
+}
+
+function expectedMedia(config: DynamicVideoConfig): Job["expected"] {
+    const { width, height, fps, audio } = config.settings;
+    const timeline = calculateTimeline(config);
+    const narration = { ...AUDIO.narration, ...audio?.narration };
+    const music = { ...AUDIO.music, ...audio?.music };
+    const effects = { ...AUDIO.soundEffects, ...audio?.soundEffects };
+    const audioRequired = Boolean(music.enabled && music.src && music.volume > 0) ||
+        timeline.some(({ scene, durationInFrames }) =>
+            (narration.enabled && narration.volume > 0 && Boolean(scene.recordedNarration?.src)) ||
+            (effects.enabled && scene.soundEffects?.some((effect) =>
+                (effect.volume ?? effects.volume) > 0 &&
+                Math.max(0, Math.round(effect.start ?? 0)) < durationInFrames)));
+    return { width, height, fps, frames: timeline.at(-1)?.endFrame ?? 0, audioRequired };
 }
 
 function terminate(child?: ChildProcess): Promise<unknown> {
@@ -168,16 +189,24 @@ export default function studioExport(): Plugin {
             if (job.cancelled) return;
             deadline = setTimeout(() => {
                 job.timedOut = true;
+                job.probe?.abort();
                 void stopRenderer(job.child).catch(console.error);
             }, 20 * 60 * 1000);
             await render(job, directory, binaries);
-            if (!job.cancelled && !job.timedOut && (await stat(join(directory, "video.mp4"))).size > 0) {
-                result = "completed";
-            }
+            if (job.cancelled || job.timedOut) return;
+            job.state = "verifying";
+            job.probe = new AbortController();
+            job.verification = await probeStudioExport(join(binaries, windows ? "ffprobe.exe" : "ffprobe"),
+                join(directory, "video.mp4"), job.expected, job.probe.signal);
+            result = "completed";
         } catch (error) {
-            if (!job.cancelled) job.error = error instanceof Error ? error.message : "Studio export failed.";
+            if (!job.cancelled && !job.timedOut) {
+                job.error = error instanceof Error ? error.message : "Studio export failed.";
+                if (error instanceof ExportVerificationError) job.verification = error.verification;
+            }
         } finally {
             clearTimeout(deadline);
+            job.probe = undefined;
             if (job.cancelled) result = "cancelled";
             if (job.timedOut) {
                 result = "failed";
@@ -202,8 +231,8 @@ export default function studioExport(): Plugin {
         }
     }
 
-    function start(config: string, preset: ExportPreset) {
-        const job: Job = { id: randomUUID(), state: "queued", config, preset, downloads: 0 };
+    function start(config: string, preset: ExportPreset, expected: Job["expected"]) {
+        const job: Job = { id: randomUUID(), state: "queued", config, preset, expected, downloads: 0 };
         current = job;
         job.done = new Promise<void>((resolve) => setImmediate(resolve)).then(() => execute(job));
         return job;
@@ -213,6 +242,7 @@ export default function studioExport(): Plugin {
         if (!exportIsActive(job) || job.cancelled) return;
         job.cancelled = true;
         job.cancelling = true;
+        job.probe?.abort();
         try {
             await stopRenderer(job.child);
         } catch (error) {
@@ -296,7 +326,7 @@ export default function studioExport(): Plugin {
                 return;
             }
             const previous = current;
-            const job = start(JSON.stringify({ config, preserveSceneTiming: true }), preset);
+            const job = start(JSON.stringify({ config, preserveSceneTiming: true }), preset, expectedMedia(config));
             if (previous) {
                 clearTimeout(previous.expiry);
                 void cleanup(previous).catch(console.error);
@@ -335,7 +365,7 @@ export default function studioExport(): Plugin {
                 fail(response, 409, "The previous export's temporary files could not be removed. See the Studio terminal.");
                 return;
             }
-            respond(response, 202, snapshot(start(job.config, job.preset)));
+            respond(response, 202, snapshot(start(job.config, job.preset, job.expected)));
         } else if (match[2] === "download" && request.method === "GET") {
             await download(job, response);
         } else {

@@ -5,6 +5,10 @@ export const exportPresets = {
 } as const;
 
 export type ExportPreset = keyof typeof exportPresets;
+export type ExportVerification =
+    | { passed: true; width: number; height: number; fps: number; frames: number;
+        durationSeconds: number; sizeBytes: number; videoCodec: "h264"; audioCodec: "aac" | null }
+    | { passed: false; issues: string[]; action: string };
 export const defaultExportPreset: ExportPreset = "balanced";
 export const exportPresetHeader = "x-taa-export-preset";
 
@@ -15,14 +19,15 @@ export function isExportPreset(value: unknown): value is ExportPreset {
 export type ExportStatus = {
     id: string;
     preset: ExportPreset;
-    state: "queued" | "preparing" | "rendering" | "encoding" | "completed" | "failed" | "cancelled";
+    state: "queued" | "preparing" | "rendering" | "encoding" | "verifying" | "completed" | "failed" | "cancelled";
     frames?: number;
     total?: number;
     error?: string;
     cancelling?: boolean;
+    verification?: ExportVerification;
 };
 
 export function exportIsActive(job?: ExportStatus) {
     return job?.state === "queued" || job?.state === "preparing" ||
-        job?.state === "rendering" || job?.state === "encoding";
+        job?.state === "rendering" || job?.state === "encoding" || job?.state === "verifying";
 }
