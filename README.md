@@ -354,7 +354,19 @@ python scripts/produce_video.py src/data/videos/battery-health.json --profile pr
 python scripts/produce_video.py src/data/videos/battery-health.json --profile production --skip-narration
 ```
 
-The `--skip-narration` option requires an existing valid narration manifest and associated audio assets when narration is enabled.
+The `--skip-narration` option requires a valid manifest for scenes that need generated speech. Scenes with recorded narration use their own audio and captions.
+
+### Render a Studio Backup
+
+Download the project backup from its Studio dashboard card, then pass the backup file to the production pipeline.
+
+```powershell
+python scripts/produce_video.py .\my-project.taa-backup.json --profile draft --skip-narration
+```
+
+The source backup stays unchanged. Python validates the embedded media, preserves Studio scene timing, and stores production files under `projects/<project-id>/`. Relative assets still need to be present in `public/`. The backup limit is 128 MiB. Embedded images have a 5 MiB limit and embedded audio has a 3 MiB limit per file. Media validation requires FFmpeg on PATH with support for the seekable `fd` protocol.
+
+Remotion uses its bundled binaries by default. If the bundled tools fail on your machine, set `TAA_REMOTION_BINARIES_DIR` to a directory containing a compatible Remotion compositor, FFmpeg and FFprobe.
 
 ## Export Profiles
 

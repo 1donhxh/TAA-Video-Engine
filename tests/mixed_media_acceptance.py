@@ -197,7 +197,8 @@ def verify(video):
         energy = sum(value * value for value in window) / len(window)
         return math.sqrt(max(0, energy - amplitude(220, start, end) ** 2 / 2))
 
-    require(residual(3, 3.2) > max(.012, residual(2.8, 3) * 3), "Sound effect missing or mistimed.")
+    # Allow for AAC encoder delay and pre-echo within roughly one video frame.
+    require(residual(3, 3.2) > max(.012, residual(2.8, 2.95) * 3), "Sound effect missing or mistimed.")
     print(json.dumps({"video": "H.264, 360x640, 24 fps, 96 frames", "audio": "AAC",
                       "duration": probe["format"]["duration"], "decoded_peak": round(peak, 4),
                       "music_ducked_amplitude": round(ducked, 4), "music_full_amplitude": round(bed, 4),
@@ -208,11 +209,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:5174")
     parser.add_argument("--output", type=Path, default=ROOT / "out" / "mixed-media-acceptance")
-    parser.add_argument("--generate-only", action="store_true")
-    parser.add_argument("--verify-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--generate-only", action="store_true")
+    mode.add_argument("--verify-only", action="store_true")
+    mode.add_argument("--verify-video", type=Path, help="Verify an MP4 produced by another render path.")
     args = parser.parse_args()
-    if args.generate_only and args.verify_only:
-        parser.error("Choose one mode.")
+    if args.verify_video:
+        verify(args.verify_video.resolve())
+        return
     args.output.mkdir(parents=True, exist_ok=True)
     video = args.output / "mixed-media.mp4"
     if not args.verify_only:

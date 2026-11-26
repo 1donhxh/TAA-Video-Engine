@@ -10,13 +10,13 @@ if __package__:
         validate_asset,
         AUDIO_EXTENSIONS,
     )
-    from .validator import load_config, validate_file
+    from .validator import load_config, needs_generated_narration, validate_file
 else:
     from asset_validator import (
         validate_asset,
         AUDIO_EXTENSIONS,
     )
-    from validator import load_config, validate_file
+    from validator import load_config, needs_generated_narration, validate_file
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -117,9 +117,7 @@ def validate_manifest(
 
     for scene in config["scenes"]:
 
-        narration = scene.get("narration", "")
-
-        if isinstance(narration, str) and narration.strip():
+        if needs_generated_narration(scene):
             expected_scenes[scene["id"]] = scene
 
     # Validate each required narration entry
@@ -235,11 +233,7 @@ def validate_manifest_file(
         if narration_settings.get("enabled", True) is False:
             return []
 
-        has_narration = any(
-            isinstance(scene.get("narration"), str)
-            and scene["narration"].strip()
-            for scene in config["scenes"]
-        )
+        has_narration = any(needs_generated_narration(scene) for scene in config["scenes"])
 
         if not has_narration:
             return []

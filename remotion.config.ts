@@ -11,3 +11,8 @@ Config.setRspack(true);
 Config.setVideoImageFormat("jpeg");
 Config.setOverwriteOutput(true);
 Config.setDefaultPremountInSeconds(2);
+
+const binariesDirectory = process.env.TAA_REMOTION_BINARIES_DIR;
+if (binariesDirectory) {
+  Config.setBinariesDirectory(binariesDirectory);
+}

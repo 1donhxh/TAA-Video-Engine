@@ -1,13 +1,13 @@
 
 import {
   Audio,
-  staticFile,
   interpolate,
   useVideoConfig,
 } from "remotion";
 
 import { AUDIO } from "../config/audio";
 import type { MusicConfig } from "../types/audio";
+import { resolveAudioSource } from "./resolveAudioSource";
 
 export type NarrationRange = {
   startFrame: number;
@@ -51,8 +51,7 @@ export const BackgroundMusic: React.FC<
 
   return (
     <Audio
-      src={/^data:audio\/(mpeg|wav|mp4|ogg|aac|webm);base64,/i.test(settings.src)
-        ? settings.src : staticFile(settings.src)}
+      src={resolveAudioSource(settings.src)}
       loop={settings.loop}
       loopVolumeCurveBehavior="extend"
       volume={(frame) => {

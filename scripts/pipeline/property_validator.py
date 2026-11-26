@@ -679,6 +679,9 @@ def validate_properties(config: dict) -> list[str]:
                 )
             )
 
+        if "recordedNarration" in scene:
+            errors.extend(validate_recording(scene["recordedNarration"], label))
+
         for element in scene["elements"]:
 
             errors.extend(
@@ -749,3 +752,25 @@ def validate_properties(config: dict) -> list[str]:
             )
 
     return errors
+
+
+def validate_recording(recording: Any, label: str) -> list[str]:
+    if not isinstance(recording, dict):
+        return [f"{label}: Recorded narration must be an object."]
+    duration = recording.get("durationInSeconds")
+    start = recording.get("trimIn", 0)
+    end = recording.get("trimOut", duration)
+    if not all(map(is_number, (duration, start, end))) or not 0 <= start < end <= duration:
+        return [f"{label}: Invalid recorded narration duration or trim."]
+    cues = recording.get("captions", [])
+    if not isinstance(cues, list) or any(
+        not isinstance(cue, dict)
+        or not is_number(cue.get("start"))
+        or not is_number(cue.get("end"))
+        or not 0 <= cue["start"] < cue["end"]
+        or not isinstance(cue.get("text"), str)
+        or not cue["text"].strip()
+        for cue in cues
+    ):
+        return [f"{label}: Invalid recorded narration captions."]
+    return []

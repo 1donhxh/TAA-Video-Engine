@@ -6,9 +6,11 @@ from pathlib import Path
 from typing import Any
 if __package__:
     from .asset_validator import validate_assets
+    from .embedded_media import PROJECT_LIMIT
     from .property_validator import validate_properties
 else:
     from asset_validator import validate_assets
+    from embedded_media import PROJECT_LIMIT
     from property_validator import validate_properties
 
 
@@ -45,6 +47,11 @@ def valid_id(value: Any) -> bool:
     )
 
 
+def needs_generated_narration(scene: dict) -> bool:
+    narration = scene.get("narration")
+    return not scene.get("recordedNarration") and isinstance(narration, str) and bool(narration.strip())
+
+
 def load_config(path: str | Path) -> dict:
     path = Path(path)
 
@@ -53,13 +60,25 @@ def load_config(path: str | Path) -> dict:
             f"Configuration not found: {path}"
         )
 
-    with path.open("r", encoding="utf-8-sig") as file:
-        config = json.load(file)
+    with path.open("rb") as file:
+        raw = file.read(PROJECT_LIMIT + 1)
+    if len(raw) > PROJECT_LIMIT:
+        raise ValueError("Project JSON exceeds the 128 MiB limit.")
+    config = json.loads(raw.decode("utf-8-sig"))
 
     if not isinstance(config, dict):
         raise ValueError(
             "Video configuration must be a JSON object."
         )
+
+    if config.get("format") == "taa-studio-project-backup":
+        if type(config.get("version")) is not int or config["version"] != 1:
+            raise ValueError("Unsupported Studio backup version.")
+        project = config.get("project")
+        video = project.get("config") if isinstance(project, dict) else None
+        if not isinstance(video, dict) or project.get("id") != video.get("id") or project.get("name") != video.get("title"):
+            raise ValueError("Invalid Studio backup project details.")
+        config = {**video, "preserveSceneTiming": True}
 
     return config
 

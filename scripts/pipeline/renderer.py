@@ -7,6 +7,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 if __package__:
+    from .asset_validator import is_studio_project
+    from .validator import needs_generated_narration
     from .project_manager import (
         get_project_path,
         load_project,
@@ -28,6 +30,8 @@ if __package__:
     )
 
 else:
+    from asset_validator import is_studio_project
+    from validator import needs_generated_narration
     from project_manager import (
         get_project_path,
         load_project,
@@ -174,11 +178,7 @@ def render_project(
             .get("enabled", True)
         )
 
-        has_narration = any(
-            isinstance(scene.get("narration"), str)
-            and scene["narration"].strip()
-            for scene in config["scenes"]
-        )
+        has_narration = any(needs_generated_narration(scene) for scene in config["scenes"])
 
         manifest = None
 
@@ -235,6 +235,8 @@ def render_project(
             f"--codec={codec}",
             f"--scale={scale}",
         ]
+        if is_studio_project(config):
+            command.append("--disallow-parallel-encoding")
 
         update_status(
             project_id,

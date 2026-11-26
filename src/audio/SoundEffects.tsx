@@ -2,10 +2,10 @@
 import {
   Audio,
   Sequence,
-  staticFile,
 } from "remotion";
 
 import { AUDIO } from "../config/audio";
+import { resolveAudioSource } from "./resolveAudioSource";
 import type {
   SoundEffectConfig,
 } from "../types/audio";
@@ -39,7 +39,7 @@ export const SoundEffects: React.FC<
           )}
         >
           <Audio
-            src={staticFile(effect.src)}
+            src={resolveAudioSource(effect.src)}
             volume={Math.max(
               0,
               Math.min(

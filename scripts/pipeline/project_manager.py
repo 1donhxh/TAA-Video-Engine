@@ -9,8 +9,10 @@ from typing import Any
 
 if __package__:
     from .validator import load_config, validate_file
+    from .asset_validator import is_studio_project
 else:
     from validator import load_config, validate_file
+    from asset_validator import is_studio_project
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -386,6 +388,8 @@ def prepare_props(
     props = {
         "config": config,
     }
+    if is_studio_project(config):
+        props["preserveSceneTiming"] = True
 
     if audio_manifest is not None:
 

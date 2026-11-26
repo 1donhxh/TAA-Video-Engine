@@ -1,6 +1,10 @@
 
 from pathlib import Path, PureWindowsPath
 from typing import Any
+if __package__:
+    from .embedded_media import is_embedded, validate_embedded
+else:
+    from embedded_media import is_embedded, validate_embedded
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,7 +42,7 @@ def validate_asset(
         Path(source).is_absolute()
         or PureWindowsPath(source).drive
         or "\\" in source
-        or "://" in source
+        or ":" in source
         or ".." in Path(source).parts
     ):
         return [
@@ -75,6 +79,26 @@ def validate_asset(
     return []
 
 
+def validate_media(source: Any, label: str, kind: str) -> list[str]:
+    if not is_embedded(source):
+        return validate_asset(source, label, IMAGE_EXTENSIONS if kind == "image" else AUDIO_EXTENSIONS)
+    try:
+        validate_embedded(source, kind)
+    except (OSError, ValueError, RuntimeError) as error:
+        return [f"{label}: {error}"]
+    return []
+
+
+def is_studio_project(config: dict) -> bool:
+    music = config["settings"].get("audio", {}).get("music", {})
+    return config.get("preserveSceneTiming") is True or is_embedded(music.get("src")) or any(
+        scene.get("recordedNarration") is not None
+        or any(is_embedded(element.get("src")) for element in scene["elements"] if element["type"] == "image")
+        or any(is_embedded(effect.get("src")) for effect in scene.get("soundEffects", []))
+        for scene in config["scenes"]
+    )
+
+
 def validate_assets(config: dict) -> list[str]:
 
     errors: list[str] = []
@@ -94,14 +118,14 @@ def validate_assets(config: dict) -> list[str]:
 
     if not isinstance(music, dict):
         errors.append("Music settings must be an object.")
-    elif music.get("enabled", True) and (
-        "src" in music or music.get("enabled") is True
+    elif is_embedded(music.get("src")) or (
+        music.get("enabled", True) and ("src" in music or music.get("enabled") is True)
     ):
         errors.extend(
-            validate_asset(
+            validate_media(
                 music.get("src"),
                 "Background music",
-                AUDIO_EXTENSIONS,
+                "audio",
             )
         )
 
@@ -127,6 +151,9 @@ def validate_assets(config: dict) -> list[str]:
             continue
 
         scene_id = scene.get("id", "unknown")
+        recording = scene.get("recordedNarration")
+        if isinstance(recording, dict):
+            errors.extend(validate_media(recording.get("src"), f"Scene {scene_id}, recording", "audio"))
 
         # Validate image elements
         elements = scene.get("elements", [])
@@ -144,10 +171,10 @@ def validate_assets(config: dict) -> list[str]:
                     )
 
                     errors.extend(
-                        validate_asset(
+                        validate_media(
                             element.get("src"),
                             f"Scene {scene_id}, image {element_id}",
-                            IMAGE_EXTENSIONS,
+                            "image",
                         )
                     )
 
@@ -160,25 +187,18 @@ def validate_assets(config: dict) -> list[str]:
             )
             continue
 
-        if not sfx_enabled:
-            continue
-
         for effect in effects:
 
             if not isinstance(effect, dict):
-                errors.append(
-                    f"Scene {scene_id}: Invalid sound effect."
-                )
+                if sfx_enabled:
+                    errors.append(f"Scene {scene_id}: Invalid sound effect.")
                 continue
 
             effect_id = effect.get("id", "unknown")
 
-            errors.extend(
-                validate_asset(
-                    effect.get("src"),
-                    f"Scene {scene_id}, SFX {effect_id}",
-                    AUDIO_EXTENSIONS,
+            if sfx_enabled or is_embedded(effect.get("src")):
+                errors.extend(
+                    validate_media(effect.get("src"), f"Scene {scene_id}, SFX {effect_id}", "audio")
                 )
-            )
 
     return errors

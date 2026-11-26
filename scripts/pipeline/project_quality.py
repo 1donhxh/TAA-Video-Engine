@@ -49,7 +49,7 @@ def requires_audio(config: dict) -> bool:
     sfx = audio.get("soundEffects", {})
 
     has_narration = any(
-        scene.get("narration", "").strip()
+        scene.get("recordedNarration") or (scene.get("narration") or "").strip()
         for scene in config["scenes"]
     )
 

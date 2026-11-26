@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 from providers.factory import get_provider
+from pipeline.validator import load_config, needs_generated_narration
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIO_ROOT = ROOT / "public" / "audio" / "narration"
@@ -22,9 +23,7 @@ def generate_narration(video_path):
     if not video_path.is_absolute():
         video_path = ROOT / video_path
 
-    config = json.loads(
-        video_path.read_text(encoding="utf-8")
-    )
+    config = load_config(video_path)
 
     video_id = validate_id(config["id"])
     provider = get_provider()
@@ -52,12 +51,11 @@ def generate_narration(video_path):
 
     for scene in config["scenes"]:
         scene_id = validate_id(scene["id"])
-        narration = scene.get("narration", "").strip()
-        scene_duration = scene["durationInSeconds"]
-
-        if not narration:
+        if not needs_generated_narration(scene):
             print(f"Skipping {scene_id}: No narration")
             continue
+        narration = scene["narration"].strip()
+        scene_duration = scene["durationInSeconds"]
 
         print(f"\nScene: {scene['name']}")
 

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { openBrowser } from "@remotion/renderer";
 
 // Use a fresh browser profile with two real tabs sharing one IndexedDB workspace.
 const base = process.argv[2] ?? "http://127.0.0.1:5176";
 const fixture = JSON.parse(await readFile(new URL("../out/mixed-media-acceptance/mixed-media-project.json", import.meta.url), "utf8"));
-fixture.scenes[1].soundEffects.push({ id: "embedded-effect", src: fixture.settings.audio.music.src });
+const ding = await readFile(new URL("../public/audio/sfx/ding.wav", import.meta.url));
+fixture.scenes[1].soundEffects[0].src = `data:audio/wav;base64,${ding.toString("base64")}`;
+fixture.scenes[0].narration = "T A A Studio check";
 const browser = await openBrowser("chrome");
 
 async function tab(pageIndex) {
@@ -124,6 +126,8 @@ try {
     assert.deepEqual(recovery.find(({ id }) => id === result.existing.id), result.existing);
     const reloaded = await tab(2);
     assert.deepEqual(await reloaded.evaluate(() => window.backupTest.store.getState().projects), recovery);
+    await writeFile(new URL("../out/mixed-media-acceptance/studio-project.taa-backup.json", import.meta.url),
+        JSON.stringify(result.backup));
     console.log("PASS: mixed-media backup/restore, invalid JSON and version rejection, duplicate copies, concurrent saves, and durable recovery.");
 } finally {
     await browser.close({ silent: true });

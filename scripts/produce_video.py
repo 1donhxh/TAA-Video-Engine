@@ -10,6 +10,7 @@ from pathlib import Path
 from pipeline.validator import (
     validate_file,
     load_config,
+    needs_generated_narration,
 )
 
 from pipeline.project_manager import (
@@ -45,11 +46,7 @@ def requires_narration(config: dict) -> bool:
     if not narration.get("enabled", True):
         return False
 
-    return any(
-        isinstance(scene.get("narration"), str)
-        and scene["narration"].strip()
-        for scene in config["scenes"]
-    )
+    return any(needs_generated_narration(scene) for scene in config["scenes"])
 
 
 def generate_narration(config_path: Path) -> None:

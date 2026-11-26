@@ -1,12 +1,14 @@
 
 import copy
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
 from scripts.pipeline.validator import (
     load_config,
+    needs_generated_narration,
     validate_config,
     validate_file,
 )
@@ -14,6 +16,7 @@ from scripts.pipeline.validator import (
 from scripts.pipeline.asset_validator import (
     validate_assets,
     validate_asset,
+    validate_media,
     AUDIO_EXTENSIONS,
 )
 
@@ -52,6 +55,51 @@ class TestVideoValidator(unittest.TestCase):
         self.assertEqual(
             validate_file(CONFIG_PATH), []
         )
+
+    def test_studio_backup_loads_a_separate_config(self):
+        backup = {
+            "format": "taa-studio-project-backup",
+            "version": 1,
+            "project": {"id": self.config["id"], "name": self.config["title"], "config": self.config},
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "backup.json"
+            original = json.dumps(backup)
+            source.write_text(original, encoding="utf-8")
+            self.assertEqual(load_config(source), {**self.config, "preserveSceneTiming": True})
+            self.assertEqual(source.read_text(encoding="utf-8"), original)
+            backup["version"] = 2
+            source.write_text(json.dumps(backup), encoding="utf-8")
+            self.assertIn("Unsupported Studio backup version", validate_file(source)[0])
+
+    def test_embedded_media_and_missing_public_reference_errors(self):
+        self.config["scenes"][0]["elements"].extend([
+            {"id": "wrong-type", "type": "image", "src": "data:audio/wav;base64,AAAA"},
+            {"id": "bad-base64", "type": "image", "src": "data:image/png;base64,!!!!"},
+            {"id": "missing-raster", "type": "image", "src": "images/missing-embedded-validation-fixture.png"},
+        ])
+        errors = "\n".join(validate_assets(self.config))
+        self.assertIn("Unsupported embedded image type", errors)
+        self.assertIn("Invalid embedded media base64", errors)
+        self.assertIn("Asset not found: images/missing-embedded-validation-fixture.png", errors)
+
+    def test_recorded_narration_takes_precedence_over_script(self):
+        scene = self.config["scenes"][0]
+        scene["narration"] = "Existing script"
+        self.assertTrue(needs_generated_narration(scene))
+        scene["recordedNarration"] = {"durationInSeconds": 2, "trimIn": 1, "trimOut": 3}
+        self.assertFalse(needs_generated_narration(scene))
+        self.assertTrue(any("Invalid recorded narration duration or trim" in error
+                            for error in validate_properties(self.config)))
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg is required to decode embedded media.")
+    def test_canonical_base64_with_corrupt_media_bytes_is_rejected(self):
+        errors = validate_media("data:image/png;base64,AAAA", "Image", "image")
+        self.assertIn("could not be decoded as image/png", errors[0])
+
+    def test_oversize_embedded_audio_is_rejected_before_decode(self):
+        source = "data:audio/wav;base64," + "AAAA" * (1024 * 1024 + 1)
+        self.assertIn("exceeds the size limit", validate_media(source, "Audio", "audio")[0])
 
     def test_missing_video_id(self):
         del self.config["id"]

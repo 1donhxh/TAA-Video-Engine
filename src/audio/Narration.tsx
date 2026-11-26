@@ -1,5 +1,6 @@
 
-import { Audio, staticFile } from "remotion";
+import { Audio } from "remotion";
+import { resolveAudioSource } from "./resolveAudioSource";
 
 type NarrationProps = {
   src: string;
@@ -14,7 +15,7 @@ export const Narration: React.FC<NarrationProps> = ({
 }) => {
   return (
     <Audio
-      src={/^data:audio\/(mpeg|wav|x-wav|wave|mp4|ogg|aac|webm);base64,/i.test(src) ? src : staticFile(src)}
+      src={resolveAudioSource(src)}
       volume={volume}
       trimBefore={trim?.from}
       durationInFrames={trim ? trim.to - trim.from : undefined}

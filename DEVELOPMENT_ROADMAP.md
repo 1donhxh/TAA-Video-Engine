@@ -1,7 +1,7 @@
 # The Animated Answer Video Engine and TAA Studio development audit
 
 **Audit date:** 2026-11-25, Jamaica
-**Current development checkpoint:** **8.12.2 - Portable project backup and conflict recovery**, implemented and browser-tested. **8.13 - Production and Export** remains in progress. The mixed-media checkpoint was pushed at `22700f26a0a8e46aca68578ce7e942a5c9f0d128`.
+**Current development checkpoint:** **7.9.1 - Studio and Python media interoperability**, verified on a browser-exported mixed-media backup. The backup and recovery checkpoint was pushed at `f529336c6a9f8f8d2c907e01c7033ad5d433274a`. **8.13 - Production and Export** remains in progress.
 
 ## Scope and methodology
 
@@ -19,7 +19,7 @@ The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 
 | 4 Video Templates | COMPLETE | 100% | Three original compositions registered |
 | 5 Dynamic Video Engine | PARTIALLY IMPLEMENTED | 95% | Working rendering, with divergent Studio and CLI contracts |
 | 6 Audio and Synchronization | PARTIALLY IMPLEMENTED | 85% | Online narration and mixing exist, offline narration is a stub |
-| 7 Production Automation | PARTIALLY IMPLEMENTED | 92% | Tagged legacy CLI and passing tests, with Studio interoperability gaps |
+| 7 Production Automation | PARTIALLY IMPLEMENTED | 96% | Studio backup handoff verified. Python production profiles and reports still need Studio controls. |
 | 8 Visual Video Editor | IN PROGRESS | 81% | Portable backup and tab recovery verified alongside local editing and mixed-media MP4. Production hardening remains open. |
 
 ## Hierarchical roadmap
@@ -90,7 +90,7 @@ The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 
 - **7.7 Resolution-independent export profiles · COMPLETE** — draft, production and premium with tests.
 - **7.8 Single-command production · COMPLETE** for legacy inputs — produce_video.py orchestrates validation, narration, render and quality checks. Tagged v1.0.0.
 - **7.9 Studio production interoperability · PARTIALLY IMPLEMENTED**
-  - **7.9.1 Route embedded Studio images/music through Python · BROKEN** — asset validator expects public-relative files.
+  - **7.9.1 Studio and Python media interoperability · COMPLETE** - Studio backup validated and rendered through Python production. Media, effects and timing were verified with FFmpeg and FFprobe.
   - **7.9.2 Surface Python profiles and quality reports in Studio · NOT STARTED** — Studio invokes Remotion directly.
   - **7.9.3 Hosted job queue and publication · DEFERRED** — local delivery is the current scope.
 
@@ -282,7 +282,7 @@ The committed starting point was 8.5. Four 8.6 foundation files already existed 
 
 | Priority | Finding | Evidence and next action |
 | --- | --- | --- |
-| P0 | Embedded media breaks Python handoff | Studio accepts data URLs, while scripts/pipeline/asset_validator.py expects public-relative files. Align validation or extract assets into project-local files during handoff. |
+| P1 | Bundled Windows media tools crashed during production verification | The logs captured pipe loss and a bundled FFprobe access violation. The test passed with compatible local media binaries. Root cause of the bundled executables' failure remains open. |
 | P1 | Automatic timing behavior differs by entry point | Studio exposes the setting but calculateTimeline uses stored duration. Local export deliberately preserves that timing. CLI calculateMetadata can optimize it. Either apply automatic timing explicitly in Studio or clarify the controls. |
 | P1 | Storage quota and very large project backups | Tab recovery and backup download are available. Browser storage exhaustion and maximum-size performance remain untested. |
 | P1 | Limited render lifecycle | The browser shows a busy label and waits for one response. No numeric progress, user cancellation, retry history, or actionable export report. |
@@ -354,11 +354,23 @@ Run `python tests/mixed_media_acceptance.py` with Studio running on port 5174 an
 - Changes cover the project backup utility, import validation reuse, project store and IndexedDB persistence, dashboard/card/dialog and toolbar controls, the app recovery notice, and the browser acceptance test. No IndexedDB schema migration was needed.
 - Graphify was refreshed after testing. The updated graph has 1,559 nodes and 3,148 edges and answers queries for backup parsing and conflict recovery.
 
+## Phase 7.9.1 acceptance evidence
+
+- Reproduce with `python tests/mixed_media_acceptance.py --generate-only`, a fresh Studio server on port 5176, and `node tests/studio_backup_acceptance.mjs`. The browser test captures Studio's actual backup download bytes under `out/mixed-media-acceptance/studio-project.taa-backup.json`.
+- Run `python scripts/produce_video.py out/mixed-media-acceptance/studio-project.taa-backup.json --profile draft --skip-narration`. Verify the MP4 path printed by production with `python tests/mixed_media_acceptance.py --verify-video "<rendered-mp4>"`.
+- Production validation, project preparation, render, quality and finalization passed. Quality passed 14/14 checks. The source backup hash was identical before and after production. Recorded narration superseded the scene's script and no provider was called.
+- FFprobe and FFmpeg verified H.264 at 360 × 640, 24 FPS and 96 frames, 4.000 s of video, and stereo AAC at 48 kHz. Sampled transforms, raster, mascot, scene boundary and captions matched the reference fixture. Audio checks covered trim guards, ducking, fades and embedded SFX, with peak 0.3885 and music amplitudes 0.0400 ducked and 0.2019 recovered. The SFX check allows roughly one frame of AAC encoder delay and pre-echo.
+- Raw embedded configs and version 1 backups use bounded, typed decoding before rendering. Original data URLs pass through to Remotion. Relative asset references remain restricted to `public/`. Malformed base64, corrupt media, unsupported versions and types, oversized audio and missing public paths were rejected. The legacy savings and battery health manifests passed validation unchanged.
+- The failing Python renders and their diagnostics remain in `projects/taa-ab59c0fa-bef3-4eff-afc5-3388de2a184e/reports/`. One attempt lost the FFmpeg frame pipe. A sequential attempt completed all frames before bundled FFprobe exited with Windows code 3221225477. Direct invocations reproduced access violations for both bundled executables. A local override used system FFmpeg 9 and FFprobe, with an ignored argument shim for the two old filter-script flags and native AAC. Library or DLL root cause remains unconfirmed.
+- Scope covers Studio's PNG/JPEG/WebP and supported audio data URLs. Validation caps project JSON at 128 MiB, image inputs at 5 MiB and audio inputs at 3 MiB, and bounds decoder runtime and audio validation duration. The live fixture used PNG and WAV. Full codec and platform coverage, production profiles and reports in Studio, and the bundled binary failure remain open.
+- The four npm gates, Python discovery (138 tests), and `git diff --check` passed. The 762.18 kB Studio JavaScript chunk still triggers Vite's size warning. The Studio endpoint and the browser backup acceptance test passed with the updated fixtures.
+- Graphify was refreshed after validation. The graph has 1,575 nodes and 3,225 edges and includes the media decoding and recorded-narration routing.
+
 ## Recommended implementation order
 
 1. Review the portable backup and conflict recovery changes.
 2. Keep the 8.13.2.3 acceptance fixture in regression coverage. Mixed-media timing, assets and streams were verified.
-3. Align Studio and Python asset handling before connecting production profiles and reports.
+3. Connect Python production profiles and quality reports to Studio using the verified media handoff.
 4. Add export progress, cancellation and recoverable errors, then presets and quality options.
 5. Add repeatable Studio/browser tests and CI. Run Windows, performance and accessibility checks.
 6. Finish the editing scope intended for 2.0. Prioritize the script/manifest workflow or explicitly defer it, then complete high-value visual/audio controls.
