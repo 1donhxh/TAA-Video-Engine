@@ -1,7 +1,7 @@
 # The Animated Answer Video Engine and TAA Studio development audit
 
 **Audit date:** 2026-11-25, Jamaica
-**Current development phase:** **8.13 — Production and Export, IN PROGRESS.** The exact checkpoint is **8.13.2.2**, local H.264 download verified on a silent project. Mixed-media export verification and production controls remain open. The latest committed checkpoint is **8.5**, at `254d126`.
+**Current development phase:** **8.13 - Production and Export, IN PROGRESS.** Checkpoint **8.13.2.3** is complete for the mixed-media acceptance fixture. The pushed stabilization baseline is `f3e038358b8b0fba854663ef8eff00597c9d6fac`. Production controls remain open.
 
 ## Scope and methodology
 
@@ -20,7 +20,7 @@ The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 
 | 5 Dynamic Video Engine | PARTIALLY IMPLEMENTED | 95% | Working rendering, with divergent Studio and CLI contracts |
 | 6 Audio and Synchronization | PARTIALLY IMPLEMENTED | 85% | Online narration and mixing exist, offline narration is a stub |
 | 7 Production Automation | PARTIALLY IMPLEMENTED | 92% | Tagged legacy CLI and passing tests, with Studio interoperability gaps |
-| 8 Visual Video Editor | IN PROGRESS | 78% | Local editing, autosave and MP4 confirmed, production hardening outstanding |
+| 8 Visual Video Editor | IN PROGRESS | 79% | Local editing, autosave and mixed-media MP4 confirmed, production hardening outstanding |
 
 ## Hierarchical roadmap
 
@@ -218,7 +218,7 @@ The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 
 - **8.12.2 Portable backup and conflict recovery · NOT STARTED** — origin-specific storage and import exist. No project JSON download or merge/recovery flow.
 - **8.12.3 Cross-device sync · DEFERRED** — no hosted storage service.
 
-#### 8.13 Production and Export · IN PROGRESS · 55%
+#### 8.13 Production and Export · IN PROGRESS · 65%
 
 - **8.13.1 Local renderer integration · COMPLETE**
   - **8.13.1.1 Local validated POST endpoint · COMPLETE** — studioExport.ts and Vite connection.
@@ -226,7 +226,7 @@ The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 
 - **8.13.2 Download acceptance · PARTIALLY IMPLEMENTED**
   - **8.13.2.1 Export button, pending label and error handling · COMPLETE** — user can render and download.
   - **8.13.2.2 Browser download and FFprobe · COMPLETE** — silent 10-second H.264 MP4, 720 × 1280, 30 FPS.
-  - **8.13.2.3 Mixed-media preview/export parity · NOT STARTED** as an end-to-end acceptance run. Audio, captions and image wiring exist.
+  - **8.13.2.3 Mixed-media preview/export parity - COMPLETE** for the reproduced 96-frame fixture. Preview timing and geometry and the actual H.264/AAC output passed the targeted checks below.
 - **8.13.3 Production options and job control · PARTIALLY IMPLEMENTED**
   - **8.13.3.1 Use project dimensions and FPS · COMPLETE** — active config passed through.
   - **8.13.3.2 Export presets, quality and alternate output shapes · NOT STARTED** in Studio — Python profiles are separate.
@@ -282,7 +282,6 @@ The committed starting point was 8.5. Four 8.6 foundation files already existed 
 
 | Priority | Finding | Evidence and next action |
 | --- | --- | --- |
-| P0 | Mixed-media export unverified | The tested MP4 is silent. Render a fixture with trimmed narration, captions, SFX, imported music and raster media. Probe streams and check expected frames and playback. |
 | P0 | Embedded media breaks Python handoff | Studio accepts data URLs, while scripts/pipeline/asset_validator.py expects public-relative files. Align validation or extract assets into project-local files during handoff. |
 | P1 | Automatic timing behavior differs by entry point | Studio exposes the setting but calculateTimeline uses stored duration. Local export deliberately preserves that timing. CLI calculateMetadata can optimize it. Either apply automatic timing explicitly in Studio or clarify the controls. |
 | P1 | Save conflict lacks recovery beyond memory | The revision guard protects the newer saved state, but a stale tab has no portable backup or merge action. Add JSON download/reimport and conflict recovery. Test quota and concurrent writes. |
@@ -307,7 +306,8 @@ The committed starting point was 8.5. Four 8.6 foundation files already existed 
 | git diff --check | PASS, only existing Windows line-ending notices |
 | Browser autosave and refresh | PASS from this session, two scenes persisted |
 | Browser MP4 download and FFprobe | PASS from this session, H.264, 720 × 1280, 30 FPS, 10.000 seconds |
-| Studio mixed-media export, live provider requests, formal accessibility/performance | Not run |
+| Studio mixed-media export | PASS, local Studio endpoint, browser checks, FFprobe and FFmpeg |
+| Live provider requests and formal accessibility/performance | Not run |
 
 The former lint failures were in ComponentShowcase, ComparisonExplainer, DidYouKnow and FinancialExplainer. Removing the explicit zero-frame Sequence offsets restored the gate. Remotion defaults to the same start frame, and sequence durations and animation inputs were preserved. The Python suite covers export profiles, production, project manager, quality, renderer and validator. Passing mocks and bundle checks do not establish audio-enabled render parity.
 
@@ -328,10 +328,25 @@ The former lint failures were in ComponentShowcase, ComparisonExplainer, DidYouK
 | 3 | feat(studio): export local H.264 MP4 | Phase 8.13 through 8.13.2.2. Vite middleware and Vite configuration, preserveSceneTiming metadata, export-only hunks in EditorPage and EditorToolbar, and export documentation. |
 | 4 | docs(project): record stabilization and Graphify workflow | Roadmap results, AGENTS.md, ignore files, project-level Graphify configuration/instructions and regenerated graph/report. Keep generated caches, local metadata, media outputs and backup archives outside Git. |
 
+## Phase 8.13.2.3 acceptance evidence
+
+Run `python tests/mixed_media_acceptance.py` with Studio running on port 5174 and FFmpeg/FFprobe on PATH. The test requires an FFmpeg build with the offline libflite filter. Use `--base-url` for another Studio port, `--generate-only` for browser import, or `--verify-only` to recheck the existing MP4. The fixture JSON, raster, WAV files and returned MP4 are generated under the ignored out/mixed-media-acceptance directory. SFX uses the committed ding.wav. No paid API call is needed.
+
+- Actual endpoint: POST /__taa/export, existing Studio dev server and Remotion concurrency one.
+- Browser preview: imported the generated project as 2 scenes, 4.0 s, 360 × 640 at 24 FPS. At frame 15, the preview showed the animated title and second caption, a decoded 60 px raster, a rectangle at (25%, 47%) with 38° rotation and 1.2× scale, and the mascot. The caption was gone at frame 28 and scene 2 was selected at frame 60.
+- FFprobe confirmed H.264 at 360 × 640, 24 FPS, 96 frames and exactly 4.000 s of video. AAC is stereo at 48 kHz. AAC/container duration was 4.011 s.
+- FFmpeg decoded both streams without errors. Sampled frame checks verified the transition between frames 59 and 60, the raster reveal and two palette colors, rotated shape bounds, mascot highlights, the second shape, the title entrance/exit, and caption appearance and cutoff. Caption white-pixel samples at frames 5, 8, 15 and 28 were 0, 663, 862 and 0.
+- Decoded audio checks verified presence of the narration-band marker inside the selected source window, its absence after the trim, rejection of guard tones outside the source window, ducked and recovered music, both fades, and a sound effect at 3.0 s. Decoded sample peak was 0.3879, with ducked and recovered music amplitudes of 0.0403 and 0.2019.
+- Phase regression gates passed: `npm.cmd run lint`, `npm.cmd run studio:check`, `npm.cmd run studio:build`, `npm.cmd run build`, `python -m unittest discover -v` (133 tests), and `git diff --check`. Studio's 756.93 kB JavaScript chunk still triggers the Vite size warning.
+- Graphify's AST refresh produced 1,540 nodes and 3,105 edges across 150 communities. The refresh used the existing local installation.
+- Scope: fixture-specific visual/timing comparisons and signal checks. No full-frame pixel diff or browser output-device audio capture. Alternate codecs, long runs, export progress/cancel, and Python asset handoff remain outside this checkpoint.
+- Changed files: tests/mixed_media_acceptance.py, this roadmap, and refreshed Graphify outputs. No app defects were exposed by the fixture. No production code changes, staging, commit, push, merge or tag in this pass.
+- Proposed follow-up commit for approval: test(studio): verify mixed-media preview and export parity.
+
 ## Recommended implementation order
 
-1. Review and approve the proposed stabilization commits. Lint is restored and the local checkpoint is backed up.
-2. Run 8.13.2.3 mixed-media acceptance and fix preview/export differences. Confirm sound, visible cues, exact duration and clipping.
+1. Review the mixed-media acceptance changes. The four stabilization commits are pushed and the stabilization checkpoint is backed up.
+2. Keep the 8.13.2.3 acceptance fixture in regression coverage. Mixed-media timing, assets and streams were verified.
 3. Stabilize portable project backup and conflict recovery. Align Studio and Python asset handling before connecting production profiles and reports.
 4. Add export progress, cancellation and recoverable errors, then presets and quality options.
 5. Add repeatable Studio/browser tests and CI. Run Windows, performance and accessibility checks.
