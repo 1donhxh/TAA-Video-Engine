@@ -11,20 +11,33 @@ import {
 import Button from "../ui/Button";
 import IconButton from "../ui/IconButton";
 import { saveProjects, useProjectSaveStatus } from "../../store/projectPersistence";
+import type { useStudioExport } from "../../hooks/useStudioExport";
+import { exportIsActive } from "../../types/exportJob";
 
 type EditorToolbarProps = {
     projectName?: string;
     onBack?: () => void;
     onExport?: () => void;
-    exporting?: boolean;
+    exportJob: ReturnType<typeof useStudioExport>;
 };
 
 export default function EditorToolbar({
     projectName = "Untitled Project",
     onBack,
     onExport,
-    exporting = false,
+    exportJob,
 }: EditorToolbarProps) {
+    const { job, pending, error, cancel, retry } = exportJob;
+    const exporting = exportIsActive(job);
+    const exportLabel = job?.cancelling ? "Cancelling…" : job && {
+        queued: "Queued",
+        preparing: "Preparing",
+        rendering: "Rendering",
+        encoding: "Encoding",
+        completed: pending ? "Downloading…" : "Export complete",
+        cancelled: "Export cancelled",
+        failed: "Export failed",
+    }[job.state];
     const status = useProjectSaveStatus((state) => state.status);
     const statusText = {
         loading: "Loading…",
@@ -99,14 +112,27 @@ export default function EditorToolbar({
 
                 <Button
                     variant="primary"
-                    disabled={!onExport || exporting}
+                    disabled={!onExport || exporting || pending}
                     onClick={onExport}
                     title={!onExport ? "MP4 export is available in the local Studio dev server." : undefined}
                 >
                     <Download size={16} />
-                    {exporting ? "Rendering…" : "Export MP4"}
+                    Export MP4
                 </Button>
+                {exporting && <Button disabled={job?.cancelling} onClick={() => void cancel()}>Cancel export</Button>}
+                {(job?.state === "failed" || job?.state === "cancelled") &&
+                    <Button disabled={pending} onClick={retry}>Retry original export</Button>}
             </div>
+            {(exportLabel || error) && <section className="project-storage-notice" aria-label="MP4 export">
+                {exportLabel && <span role="status">{exportLabel}</span>}
+                {job?.total !== undefined && job.frames !== undefined && exporting && (
+                    <div>
+                        <progress max={job.total} value={job.frames} aria-label="Frames rendered" />
+                        {" "}{job.frames} / {job.total} frames
+                    </div>
+                )}
+                {(error || job?.error) && <p role="alert">{error || job?.error}</p>}
+            </section>}
         </div>
     );
 }

@@ -863,9 +863,11 @@ saves from different tabs are detected to protect the newer saved version.
 ### Phase 8.13 - Production and Export
 
 Run the Studio dev server locally and click **Export MP4** in the editor toolbar.
-Studio uses the current canvas dimensions, frame rate, scene timings, audio,
-and captions to render an H.264 MP4. The browser downloads the file when rendering
-finishes. Rendering runs one export at a time with concurrency set to one.
+
+Studio shows the export stage and the actual number of frames Remotion has rendered. Use **Cancel export** to stop the active job or **Retry original export** to reuse the same project snapshot after a failure or cancellation. Studio runs one export at a time at frame concurrency one. The H.264 MP4 uses the project dimensions, frame rate, scene timings, audio, and captions and downloads automatically on success.
+
+Studio checks the selected FFmpeg and FFprobe executables before starting a render. It uses the Remotion bundle unless `TAA_REMOTION_BINARIES_DIR` is set to an absolute directory containing compatible media tools and the matching compositor. Restart Studio after changing the directory. Check the Studio terminal if either executable fails or a render reports a media-tool error.
+
 The static Studio build has no local renderer.
 
 ## Version History

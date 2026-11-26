@@ -1,43 +1,264 @@
-import { execFile } from "node:child_process";
+import { execFile, fork, type ChildProcess } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { mkdtemp, rm, rmdir, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import type { Plugin } from "vite";
 import { validateImportedConfig } from "../src/utils/importProject";
+import { exportIsActive, type ExportStatus } from "../src/types/exportJob";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const run = promisify(execFile);
+const windows = process.platform === "win32";
+const require = createRequire(import.meta.url);
+
+type Job = ExportStatus & {
+    config: string;
+    directory?: string;
+    child?: ChildProcess;
+    cancelled?: boolean;
+    timedOut?: boolean;
+    expiry?: ReturnType<typeof setTimeout>;
+    downloads: number;
+    done?: Promise<void>;
+};
+
+function fail(response: ServerResponse, status: number, error: string) {
+    respond(response, status, { error });
+}
+
+function respond(response: ServerResponse, status: number, body: object) {
+    response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    response.end(JSON.stringify(body));
+}
+
+function snapshot({ id, state, frames, total, error, cancelling }: Job): ExportStatus {
+    return { id, state, frames, total, error, cancelling };
+}
+
+function terminate(child?: ChildProcess): Promise<unknown> {
+    if (!child?.pid || child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
+    if (windows) {
+        return run(join(process.env.SystemRoot ?? "C:\\Windows", "System32", "taskkill.exe"),
+            ["/pid", String(child.pid), "/t", "/f"], { windowsHide: true, timeout: 10_000 });
+    }
+    try {
+        process.kill(-child.pid, "SIGKILL");
+        return Promise.resolve();
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ESRCH") return Promise.resolve();
+        return Promise.reject(error);
+    }
+}
+
+function stopRenderer(child?: ChildProcess) {
+    if (!child?.pid || child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
+    return new Promise<void>((resolve, reject) => {
+        const forced = setTimeout(() => { void terminate(child).catch(reject); }, 3000);
+        child.once("close", () => {
+            clearTimeout(forced);
+            resolve();
+        });
+        if (child.connected) child.send("cancel", (error) => { if (error) console.error("[Studio export] Cancellation IPC", error); });
+    });
+}
+
+async function mediaDirectory() {
+    const override = process.env.TAA_REMOTION_BINARIES_DIR;
+    if (override && !isAbsolute(override)) {
+        throw new Error("Set TAA_REMOTION_BINARIES_DIR to an absolute directory, then restart Studio.");
+    }
+    let directory: string;
+    try {
+        const renderer = dirname(require.resolve("@remotion/renderer/package.json"));
+        directory = override ?? require(join(renderer, "dist/compositor/get-executable-path.js"))
+            .getExecutableDir(false, "error");
+    } catch {
+        throw new Error("Remotion's bundled tools could not be located. Reinstall project dependencies or configure TAA_REMOTION_BINARIES_DIR, then restart Studio.");
+    }
+    for (const name of ["ffmpeg", "ffprobe"]) {
+        try {
+            const executable = join(directory, name + (windows ? ".exe" : ""));
+            const { stdout } = await run(executable, ["-version"], { timeout: 5000, windowsHide: true });
+            if (!stdout.startsWith(name + " version ")) throw new Error("Unexpected version response.");
+        } catch (error) {
+            console.error("[Studio export] " + name + " preflight", error);
+            throw new Error(name + " is missing, invalid, or crashed in " +
+                (override ? "TAA_REMOTION_BINARIES_DIR" : "Remotion's bundled tools") +
+                ". Configure compatible FFmpeg and FFprobe binaries and restart Studio. See the Studio terminal for details.");
+        }
+    }
+    return directory;
+}
+
+function render(job: Job, directory: string, binaries: string) {
+    return new Promise<void>((resolve, reject) => {
+        const child = fork(join(root, "studio", "server", "renderWorker.cjs"), [
+            "render", join(root, "src", "index.ts"), "DynamicVideo", join(directory, "video.mp4"),
+            "--props=" + join(directory, "props.json"), "--codec=h264", "--concurrency=1",
+            "--log=info", "--disallow-parallel-encoding", "--binaries-directory=" + binaries,
+        ], {
+            cwd: root, windowsHide: true, detached: !windows,
+            env: { ...process.env, TMP: directory, TEMP: directory, TMPDIR: directory },
+            stdio: ["ignore", "pipe", "pipe", "ipc"],
+        });
+        job.child = child;
+        let tail = "";
+        let partial = "";
+        child.stdout?.setEncoding("utf8").on("data", (chunk: string) => {
+            const lines = (partial + chunk).split(/[\r\n]+/);
+            partial = lines.pop()?.slice(-1024) ?? "";
+            for (const line of lines) {
+                const rendered = /^Rendered (\d+)\/(\d+)/.exec(line);
+                if (rendered) {
+                    job.frames = Number(rendered[1]);
+                    job.total = Number(rendered[2]);
+                    job.state = job.frames === job.total ? "encoding" : "rendering";
+                } else if (/^Encoded \d+\/\d+/.test(line)) {
+                    job.state = "encoding";
+                }
+            }
+            tail = (tail + chunk).slice(-8000);
+        });
+        child.stderr?.setEncoding("utf8").on("data", (chunk: string) => { tail = (tail + chunk).slice(-8000); });
+        child.once("error", reject);
+        child.once("close", (code, signal) => {
+            job.child = undefined;
+            if (code === 0) resolve();
+            else {
+                console.error("[Studio export] Renderer stopped", { code, signal, output: tail });
+                const mediaFailure = /ffmpeg|ffprobe|EPIPE|3221225477/i.test(tail);
+                reject(new Error(mediaFailure
+                    ? "The media encoder or probe failed. Check the Studio terminal and configure compatible binaries with TAA_REMOTION_BINARIES_DIR if needed."
+                    : "Remotion could not finish the video. Check the Studio terminal for the renderer error, then retry."));
+            }
+        });
+    });
+}
 
 export default function studioExport(): Plugin {
-    let rendering = false;
-    const fail = (response: ServerResponse, status: number, error: string) => {
-        response.writeHead(status, { "Content-Type": "application/json" });
-        response.end(JSON.stringify({ error }));
-    };
+    let current: Job | undefined;
 
-    const exportVideo = async (request: IncomingMessage, response: ServerResponse) => {
+    async function cleanup(job: Job) {
+        if (job.directory) {
+            await rm(job.directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+            job.directory = undefined;
+        }
+    }
+
+    async function execute(job: Job) {
+        let deadline: ReturnType<typeof setTimeout> | undefined;
+        let result: ExportStatus["state"] = "failed";
+        try {
+            job.state = "preparing";
+            const binaries = await mediaDirectory();
+            if (job.cancelled) return;
+            const directory = await mkdtemp(join(tmpdir(), "taa-export-"));
+            job.directory = directory;
+            await writeFile(join(directory, "props.json"), job.config, "utf8");
+            if (job.cancelled) return;
+            deadline = setTimeout(() => {
+                job.timedOut = true;
+                void stopRenderer(job.child).catch(console.error);
+            }, 20 * 60 * 1000);
+            await render(job, directory, binaries);
+            if (!job.cancelled && !job.timedOut && (await stat(join(directory, "video.mp4"))).size > 0) {
+                result = "completed";
+            }
+        } catch (error) {
+            if (!job.cancelled) job.error = error instanceof Error ? error.message : "Studio export failed.";
+        } finally {
+            clearTimeout(deadline);
+            if (job.cancelled) result = "cancelled";
+            if (job.timedOut) {
+                result = "failed";
+                job.error = "Export exceeded 20 minutes. Try a shorter project and retry.";
+            }
+            if (result !== "completed") {
+                try {
+                    await cleanup(job);
+                } catch (error) {
+                    console.error("[Studio export] Temporary file cleanup failed", error);
+                    job.error = "Studio could not remove its temporary export directory. See the Studio terminal.";
+                    result = "failed";
+                }
+            } else {
+                job.expiry = setTimeout(() => {
+                    if (!job.downloads) void cleanup(job).catch(console.error);
+                }, 10 * 60 * 1000);
+                job.expiry.unref();
+            }
+            job.state = result;
+            job.cancelling = false;
+        }
+    }
+
+    function start(config: string) {
+        const job: Job = { id: randomUUID(), state: "queued", config, downloads: 0 };
+        current = job;
+        job.done = new Promise<void>((resolve) => setImmediate(resolve)).then(() => execute(job));
+        return job;
+    }
+
+    async function cancel(job: Job) {
+        if (!exportIsActive(job) || job.cancelled) return;
+        job.cancelled = true;
+        job.cancelling = true;
+        try {
+            await stopRenderer(job.child);
+        } catch (error) {
+            console.error("[Studio export] Process cancellation", error);
+            if (job.child) {
+                job.cancelled = false;
+                job.cancelling = false;
+                throw new Error("Studio could not stop the renderer. Check the Studio terminal and try cancelling again.");
+            }
+        }
+    }
+
+    async function download(job: Job, response: ServerResponse) {
+        if (job.state !== "completed" || !job.directory) {
+            fail(response, 409, "The export file is unavailable. Start a new export.");
+            return;
+        }
+        job.downloads++;
+        clearTimeout(job.expiry);
+        try {
+            const file = join(job.directory, "video.mp4");
+            response.writeHead(200, {
+                "Content-Type": "video/mp4", "Content-Length": (await stat(file)).size,
+                "Cache-Control": "no-store",
+            });
+            await pipeline(createReadStream(file), response);
+        } finally {
+            if (--job.downloads === 0) await cleanup(job).catch(console.error);
+        }
+    }
+
+    async function handle(request: IncomingMessage, response: ServerResponse, path: string) {
         const host = request.headers.host ?? "";
-        if (!/^127\.0\.0\.1:\d+$/.test(host) || request.headers.origin !== `http://${host}` ||
-            request.headers["sec-fetch-site"] === "cross-site") {
+        const origin = request.headers.origin;
+        if (!/^127\.0\.0\.1:\d+$/.test(host) || request.headers["sec-fetch-site"] === "cross-site" ||
+            (request.method !== "GET" ? origin !== "http://" + host : origin && origin !== "http://" + host)) {
             fail(response, 403, "Open Studio at its local 127.0.0.1 address.");
             return;
         }
-        if (!request.headers["content-type"]?.startsWith("application/json")) {
-            fail(response, 415, "Expected a Studio project.");
-            return;
-        }
-        if (rendering) {
-            fail(response, 409, "Studio is already rendering a video.");
-            return;
-        }
-        rendering = true;
-        let directory: string | undefined;
-        try {
+        if (request.method === "POST" && (path === "/__taa/export" || path === "/__taa/export/jobs")) {
+            if (exportIsActive(current) || current?.downloads) {
+                request.resume();
+                fail(response, 409, "Studio already has an active export. Wait for it or cancel it before exporting again.");
+                return;
+            }
+            if (!request.headers["content-type"]?.startsWith("application/json")) {
+                fail(response, 415, "Expected a Studio project.");
+                return;
+            }
             const chunks: Buffer[] = [];
             let size = 0;
             for await (const chunk of request) {
@@ -54,51 +275,83 @@ export default function studioExport(): Plugin {
                 config = JSON.parse(Buffer.concat(chunks).toString("utf8"));
                 validateImportedConfig(config);
                 const { width, height, fps } = config.settings;
-                if (width % 2 || height % 2 || fps > 120 || width * height > 7680 * 4320) {
-                    throw new Error("MP4 export requires even dimensions, up to 8K and 120 FPS.");
+                if (fps > 120 || width * height > 7680 * 4320) {
+                    throw new Error("MP4 export supports up to 8K and 120 FPS.");
                 }
             } catch (error) {
                 fail(response, 400, error instanceof Error ? error.message : "Invalid project configuration.");
                 return;
             }
-
-            directory = await mkdtemp(join(tmpdir(), "taa-export-"));
-            const props = join(directory, "props.json");
-            const output = join(directory, "video.mp4");
-            await writeFile(props, JSON.stringify({ config, preserveSceneTiming: true }), "utf8");
-            await run(process.execPath, [
-                join(root, "node_modules", "@remotion", "cli", "remotion-cli.js"),
-                "render", join(root, "src", "index.ts"), "DynamicVideo", output,
-                `--props=${props}`, "--codec=h264", "--concurrency=1", "--log=error",
-            ], { cwd: root, windowsHide: true, timeout: 20 * 60 * 1000, maxBuffer: 4 * 1024 * 1024 });
-
-            response.writeHead(200, {
-                "Content-Type": "video/mp4",
-                "Content-Length": (await stat(output)).size,
-                "Cache-Control": "no-store",
+            if (exportIsActive(current) || current?.downloads) {
+                fail(response, 409, "Studio already has an active export.");
+                return;
+            }
+            const previous = current;
+            const job = start(JSON.stringify({ config, preserveSceneTiming: true }));
+            if (previous) {
+                clearTimeout(previous.expiry);
+                void cleanup(previous).catch(console.error);
+            }
+            if (path.endsWith("/jobs")) {
+                respond(response, 202, snapshot(job));
+                return;
+            }
+            response.once("close", () => {
+                if (!response.writableFinished) void cancel(job).catch(console.error);
             });
-            await pipeline(createReadStream(output), response);
-        } catch (error) {
-            console.error("[TAA Studio export]", error);
-            if (!response.headersSent && !response.destroyed) {
-                fail(response, 500, "Remotion could not finish the export. See the Studio terminal for details.");
+            await job.done;
+            if (response.destroyed) {
+                await cleanup(job);
+                return;
             }
-        } finally {
-            rendering = false;
-            if (directory) {
-                await rm(join(directory, "props.json"), { force: true }).catch(console.error);
-                await rm(join(directory, "video.mp4"), { force: true }).catch(console.error);
-                await rmdir(directory).catch(console.error);
-            }
+            if (job.state === "completed") await download(job, response);
+            else fail(response, 500, job.error ?? "Export cancelled.");
+            return;
         }
-    };
+        const match = /^\/__taa\/export\/jobs\/([a-f0-9-]+)(?:\/(download|retry))?$/.exec(path);
+        const job = current;
+        if (!match || !job || match[1] !== job.id) {
+            fail(response, 404, "This export job is unavailable. Start a new export.");
+        } else if (!match[2] && request.method === "GET") {
+            respond(response, 200, snapshot(job));
+        } else if (!match[2] && request.method === "DELETE") {
+            void cancel(job).catch((error: Error) => { job.error = error.message; });
+            respond(response, 202, snapshot(job));
+        } else if (match[2] === "retry" && request.method === "POST") {
+            if (job.state !== "failed" && job.state !== "cancelled") {
+                fail(response, 409, "Only a failed or cancelled export can be retried.");
+                return;
+            }
+            if (job.directory) {
+                fail(response, 409, "The previous export's temporary files could not be removed. See the Studio terminal.");
+                return;
+            }
+            respond(response, 202, snapshot(start(job.config)));
+        } else if (match[2] === "download" && request.method === "GET") {
+            await download(job, response);
+        } else {
+            fail(response, 405, "Unsupported export request.");
+        }
+    }
 
     return {
         name: "taa-local-mp4-export",
         configureServer(server) {
+            server.httpServer?.once("close", () => {
+                if (!current) return;
+                const job = current;
+                clearTimeout(job.expiry);
+                void cancel(job).then(() => job.done).then(() => cleanup(job)).catch(console.error);
+            });
             server.middlewares.use((request, response, next) => {
-                if (request.url !== "/__taa/export" || request.method !== "POST") return next();
-                void exportVideo(request, response);
+                const path = request.url ?? "";
+                if (path !== "/__taa/export" && !path.startsWith("/__taa/export/jobs")) return next();
+                void handle(request, response, path).catch((error: unknown) => {
+                    console.error("[Studio export]", error);
+                    if (!response.headersSent && !response.destroyed) {
+                        fail(response, 500, error instanceof Error ? error.message : "Studio export failed.");
+                    }
+                });
             });
         },
     };

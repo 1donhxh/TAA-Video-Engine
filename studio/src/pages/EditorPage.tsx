@@ -16,6 +16,7 @@ import AudioInspector from "../components/inspector/AudioInspector";
 import type { DynamicVideoConfig } from "@engine/types/scene";
 import TimelinePanel from "../components/timeline/TimelinePanel";
 
+import type { useStudioExport } from "../hooks/useStudioExport";
 import { useSceneKeyboard } from "../hooks/useSceneKeyboard";
 
 import type {
@@ -47,7 +48,7 @@ import type { ElementLayerOperation, ElementLibraryId, ElementSelection, SceneEl
 
 type ElementTarget = { projectId: string; sceneId: string };
 
-export default function EditorPage() {
+export default function EditorPage({ studioExport }: { studioExport: ReturnType<typeof useStudioExport> }) {
     const project = useProjectStore((state) =>
         state.projects.find(
             (item) => item.id === state.activeProjectId
@@ -91,7 +92,6 @@ export default function EditorPage() {
     );
 
     const [showAudio, setShowAudio] = useState(false);
-    const [exporting, setExporting] = useState(false);
     const [error, setError] = useState("");
     const [sidebarView, setSidebarView] = useState<"scenes" | "elements" | "layers">("scenes");
     const [elementSelection, setElementSelection] = useState<(ElementSelection & { additionalIds?: string[] }) | null>(null);
@@ -457,37 +457,6 @@ export default function EditorPage() {
         });
     };
 
-    const exportMp4 = async () => {
-        if (exporting) return;
-        setExporting(true);
-        setError("");
-        try {
-            const response = await fetch("/__taa/export", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(config),
-            });
-            if (!response.ok) {
-                const body = await response.json().catch(() => null);
-                throw new Error(body?.error ?? "Studio could not export the video.");
-            }
-            if (!response.headers.get("Content-Type")?.startsWith("video/mp4")) {
-                throw new Error("MP4 export requires the local Studio dev server.");
-            }
-            const url = URL.createObjectURL(await response.blob());
-            const link = document.createElement("a");
-            link.href = url;
-            const safeName = project.name.replace(/[^\p{L}\p{N} _-]/gu, "_").trim().slice(0, 100);
-            link.download = `${safeName || "TAA Studio"}.mp4`;
-            link.click();
-            window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-        } catch (error) {
-            setError(error instanceof Error ? error.message : "Studio could not export the video.");
-        } finally {
-            setExporting(false);
-        }
-    };
-
     const editAudio = (edit: (config: DynamicVideoConfig) => DynamicVideoConfig) => {
         const state = useProjectStore.getState();
         if (state.activeProjectId !== project.id) return;
@@ -615,8 +584,8 @@ export default function EditorPage() {
             <EditorLayout
                 toolbar={
                     <EditorToolbar
-                        onExport={import.meta.env.DEV ? exportMp4 : undefined}
-                        exporting={exporting}
+                        onExport={import.meta.env.DEV ? () => studioExport.start(config, project.name) : undefined}
+                        exportJob={studioExport}
                         projectName={project.name}
                         onBack={handleBack}
                     />

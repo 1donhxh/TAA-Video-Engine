@@ -6,8 +6,10 @@ import { useProjectStore } from "./store/projectStore";
 import { projectsWithLocalChanges, recoverConflictingProjects, startProjectPersistence, useProjectSaveStatus } from "./store/projectPersistence";
 import { downloadProjectBackup } from "./utils/projectBackup";
 import Button from "./components/ui/Button";
+import { useStudioExport } from "./hooks/useStudioExport";
 
 export default function App() {
+    const studioExport = useStudioExport();
     const loading = useProjectSaveStatus((state) => state.status === "loading");
     const status = useProjectSaveStatus((state) => state.status);
     const projects = useProjectStore((state) => state.projects);
@@ -40,7 +42,7 @@ export default function App() {
             {backupError && <p role="alert">{backupError}</p>}
         </section>}
         <div style={{ display: "contents" }} inert={status === "recovering"}>
-            {activeProjectId ? <EditorPage key={activeProjectId} /> : <DashboardPage />}
+            {activeProjectId ? <EditorPage key={activeProjectId} studioExport={studioExport} /> : <DashboardPage />}
         </div>
     </>;
 }

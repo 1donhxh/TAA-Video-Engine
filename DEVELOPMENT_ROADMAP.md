@@ -1,7 +1,7 @@
 # The Animated Answer Video Engine and TAA Studio development audit
 
 **Audit date:** 2026-11-25, Jamaica
-**Current development checkpoint:** **7.9.1 - Studio and Python media interoperability**, verified on a browser-exported mixed-media backup. The backup and recovery checkpoint was pushed at `f529336c6a9f8f8d2c907e01c7033ad5d433274a`. **8.13 - Production and Export** remains in progress.
+**Current development checkpoint:** **8.13.3.3 - Export progress, cancellation and retry**, verified against local Studio jobs. The Studio and Python interoperability checkpoint was pushed at `d7f38b21caa5f243a1f3bb80c9c84dc6466820cd`. Export presets and production reports remain open.
 
 ## Scope and methodology
 
@@ -20,7 +20,7 @@ The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 
 | 5 Dynamic Video Engine | PARTIALLY IMPLEMENTED | 95% | Working rendering, with divergent Studio and CLI contracts |
 | 6 Audio and Synchronization | PARTIALLY IMPLEMENTED | 85% | Online narration and mixing exist, offline narration is a stub |
 | 7 Production Automation | PARTIALLY IMPLEMENTED | 96% | Studio backup handoff verified. Python production profiles and reports still need Studio controls. |
-| 8 Visual Video Editor | IN PROGRESS | 81% | Portable backup and tab recovery verified alongside local editing and mixed-media MP4. Production hardening remains open. |
+| 8 Visual Video Editor | IN PROGRESS | 83% | Local mixed-media export, portable backup, conflict recovery and export job controls verified. Presets and production reports remain open. |
 
 ## Hierarchical roadmap
 
@@ -218,7 +218,7 @@ The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 
 - **8.12.2 Portable backup and conflict recovery · COMPLETE** - versioned project backups, restore as separate copies on conflict, and IndexedDB recovery for stale tabs.
 - **8.12.3 Cross-device sync · DEFERRED** — no hosted storage service.
 
-#### 8.13 Production and Export · IN PROGRESS · 65%
+#### 8.13 Production and Export · IN PROGRESS · 75%
 
 - **8.13.1 Local renderer integration · COMPLETE**
   - **8.13.1.1 Local validated POST endpoint · COMPLETE** — studioExport.ts and Vite connection.
@@ -230,7 +230,7 @@ The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 
 - **8.13.3 Production options and job control · PARTIALLY IMPLEMENTED**
   - **8.13.3.1 Use project dimensions and FPS · COMPLETE** — active config passed through.
   - **8.13.3.2 Export presets, quality and alternate output shapes · NOT STARTED** in Studio — Python profiles are separate.
-  - **8.13.3.3 Numeric progress, cancellation and retry · NOT STARTED** — current workflow is a single request and busy label.
+  - **8.13.3.3 Numeric progress, cancellation and retry · COMPLETE** - Studio exposes export job stages and actual Remotion frame counts, with cancellation, original-snapshot retry and media-tool preflight.
   - **8.13.3.4 Export diagnostics, integrity and quality reports · NOT STARTED** in Studio — Python checks exist.
 - **8.13.4 Hosted and static-build rendering · DEFERRED** — local Vite server supplies the renderer endpoint.
 
@@ -285,7 +285,7 @@ The committed starting point was 8.5. Four 8.6 foundation files already existed 
 | P1 | Bundled Windows media tools crashed during production verification | The logs captured pipe loss and a bundled FFprobe access violation. The test passed with compatible local media binaries. Root cause of the bundled executables' failure remains open. |
 | P1 | Automatic timing behavior differs by entry point | Studio exposes the setting but calculateTimeline uses stored duration. Local export deliberately preserves that timing. CLI calculateMetadata can optimize it. Either apply automatic timing explicitly in Studio or clarify the controls. |
 | P1 | Storage quota and very large project backups | Tab recovery and backup download are available. Browser storage exhaustion and maximum-size performance remain untested. |
-| P1 | Limited render lifecycle | The browser shows a busy label and waits for one response. No numeric progress, user cancellation, retry history, or actionable export report. |
+| P1 | Export job history and recovery | The local Studio server keeps the latest job in memory. A dev-server restart clears its progress and retry state. Durable job history remains open. |
 | P1 | Offline provider is a stub | Piper returns false for configuration and raises NotImplementedError. Implement or clearly disable the option. |
 | P1 | No repeatable Studio regression gate | Python tests cover original production modules, primarily without launching the real renderer. Browser storage, editor interactions and Vite export need automated coverage. |
 | P2 | Asset limits differ by operation | Studio JSON import caps at 5 MB and endpoint requests at 64 MB. An editor project with multiple embedded assets can exceed reimport limits. |
@@ -366,12 +366,25 @@ Run `python tests/mixed_media_acceptance.py` with Studio running on port 5174 an
 - The four npm gates, Python discovery (138 tests), and `git diff --check` passed. The 762.18 kB Studio JavaScript chunk still triggers Vite's size warning. The Studio endpoint and the browser backup acceptance test passed with the updated fixtures.
 - Graphify was refreshed after validation. The graph has 1,575 nodes and 3,225 edges and includes the media decoding and recorded-narration routing.
 
+## Phase 8.13.3.3 acceptance evidence
+
+- The local Studio server tracks queued, preparing, rendering, encoding, completed, failed and cancelled jobs. Frame counts come from Remotion CLI progress output. The editor polls without blocking editing and automatically downloads a completed MP4. The original HTTP export route uses the same job manager.
+- `node tests/studio_export_lifecycle.mjs` exercised real rendering with compatible tools configured through `TAA_REMOTION_BINARIES_DIR`. Missing and invalid FFmpeg executables produced controlled failures. The test restored the working binary and retried without re-uploading the project, observed 3 of 96 frames rendered, received HTTP 409 for a duplicate, cancelled the active render and checked temporary cleanup. The second retry completed all 96 frames and downloaded an MP4. Temporary export directories were removed after cancellation and download.
+- FFmpeg and FFprobe verified the retry output at 360 × 640, 24 FPS, 96 H.264 frames and AAC audio. The 4.000 s file passed the existing mixed-media frame, caption, narration, ducking, fade and sound-effect checks. Decoded peak was 0.3885.
+- The original Studio HTTP export endpoint passed the mixed-media regression. The browser backup and recovery test passed, and the two legacy Python narration manifests still validated.
+- The four npm gates, all 138 Python tests, and the Git whitespace check passed. Studio's 765.15 kB bundle still triggers Vite's chunk-size warning.
+- Graphify was refreshed after validation. The graph contains 1,625 nodes and 3,325 edges and includes Studio's job manager and editor integration.
+- Next checkpoint is 8.13.3.2, Export Quality Presets. Start by defining and testing Studio's preset contract and default behavior. Compare the legacy definitions in `scripts/pipeline/export_profiles.py`, then extend `studio/src/types/exportJob.ts` and `studio/server/studioExport.ts` so a validated preset is captured with the original job and carried through retry. Wire the selector in `EditorToolbar.tsx` and the request in `useStudioExport.ts` in a separate milestone. The preset implementation has not started.
+- Cancellation first delivers Remotion's Ctrl+C cleanup through the worker's IPC channel. A forced fallback uses the Windows process tree or the Unix process group. Frame concurrency remains one. The acceptance run exercised Windows. The Unix fallback and OS crash recovery were outside this run.
+- The test used existing compatible local FFmpeg/FFprobe tools, including the ignored compatibility shim from Phase 7.9.1. The bundled Windows binary failure remains open. Studio preflights the selected executables and points to the terminal and override when they fail.
+- The current job and retry configuration are held in memory for the local server session. An undownloaded completed output expires after ten minutes. Durable history and multi-user export queues remain outside this phase.
+
 ## Recommended implementation order
 
 1. Review the portable backup and conflict recovery changes.
 2. Keep the 8.13.2.3 acceptance fixture in regression coverage. Mixed-media timing, assets and streams were verified.
 3. Connect Python production profiles and quality reports to Studio using the verified media handoff.
-4. Add export progress, cancellation and recoverable errors, then presets and quality options.
+4. Add export presets and quality options.
 5. Add repeatable Studio/browser tests and CI. Run Windows, performance and accessibility checks.
 6. Finish the editing scope intended for 2.0. Prioritize the script/manifest workflow or explicitly defer it, then complete high-value visual/audio controls.
 7. Prepare a 2.0 candidate, version and release notes. Verify install, update and rollback instructions before tagging.
