@@ -1,7 +1,7 @@
 # The Animated Answer Video Engine and TAA Studio development audit
 
 **Audit date:** 2026-11-25, Jamaica
-**Current development checkpoint:** **8.13.3.4 - Export diagnostics, integrity and quality reports**, verified in the Windows lifecycle suite and local editor smoke test. The diagnostics changes are uncommitted on `feature/taa-studio`, based on the pushed quality-presets checkpoint `d4c4ec68fbc99c4afafcad3fa96c8fb8cd14a3f5`.
+**Current development checkpoint:** **7.9.2 - Python production profiles and quality reports in Studio**, live acceptance complete. Changes are uncommitted on feature/taa-studio, based on the pushed diagnostics checkpoint 7e9f465ab435629bcc3bfbdbdd57588e5607cd5d.
 
 ## Scope and methodology
 
@@ -91,7 +91,7 @@ The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 
 - **7.8 Single-command production · COMPLETE** for legacy inputs — produce_video.py orchestrates validation, narration, render and quality checks. Tagged v1.0.0.
 - **7.9 Studio production interoperability · PARTIALLY IMPLEMENTED**
   - **7.9.1 Studio and Python media interoperability · COMPLETE** - Studio backup validated and rendered through Python production. Media, effects and timing were verified with FFmpeg and FFprobe.
-  - **7.9.2 Surface Python profiles and quality reports in Studio · NOT STARTED** — Studio invokes Remotion directly.
+  - **7.9.2 Surface Python profiles and quality reports in Studio - COMPLETE** - Profile submission, quality checks, report retention and local Windows acceptance passed.
   - **7.9.3 Hosted job queue and publication · DEFERRED** — local delivery is the current scope.
 
 ### Phase 8 — Visual Video Editor · IN PROGRESS
@@ -409,6 +409,20 @@ Run `python tests/mixed_media_acceptance.py` with Studio running on port 5174 an
 - Acceptance retry at the reported 84% allowance reproduced `connect EACCES` before the first HTTP request reached Vite. An offline check remuxed the existing fixture to a temporary video-only MP4. The export probe accepted it with optional audio, reported a null audio codec, and rejected the same file when AAC was required. The temporary fixture was removed. A subsequent managed PowerShell run reached Vite and passed the live suite.
 
 - Final acceptance (2026-11-26 Jamaica): the managed PowerShell run of `node tests/studio_export_lifecycle.mjs --diagnostics` exited 0 using the compatible local FFmpeg/FFprobe override. It verified both download routes, silent export, corrupt-output rejection with HTTP 409, cancellation during verification, retry from the original snapshot, duplicate prevention, and temporary-file cleanup. The local Chromium toolbar smoke test used intercepted job responses and verified the verifying label, actionable failure, and measured silent-output report. The bundled Windows media-tool crash remains open.
+## Phase 7.9.2 profile discovery
+
+- Studio exposes the existing Python CLI profile catalog at GET /__taa/export/profiles. The route runs locally with a bounded timeout and uses the current export origin guard. The existing MP4 job flow remains available.
+- The live endpoint response matched the Python CLI. A local POST returned 405 and a foreign-origin GET returned 403. The Python profile suite passed all 20 tests.
+- The editor toolbar opens a read-only profile catalog with scaling and the default profile. Chromium verified the live catalog and the unavailable state using an intercepted HTTP 503. Studio type checking passed.
+- Python production jobs can now be submitted through POST /__taa/export/production with x-taa-production-profile. The job shares Studio’s existing single-job slot, uses a temporary production workspace and skips narration generation. Retry carries the original profile and project snapshot. The editor submits the selected profile from the catalog dialog.
+- Local Windows acceptance rejected an unknown profile and a duplicate Studio job, then rendered the production profile at 540 × 960 and verified a 96-frame H.264/AAC download. The test used the local media-tool override. All 138 Python unit tests passed. Production-specific cancellation and retry were not exercised live.
+- The editor defaults to the Python catalog’s default profile and sends the selected profile with the current project snapshot. Chromium smoke testing used the live catalog and intercepted job responses to confirm alternate selection, submission, disabled competing controls, cancel and retry wiring, and the original profile in the retry label. Live Python cancellation and retry remain unverified.
+- Studio captures named Python quality checks as soon as the pipeline evaluates them and retains the summary in job status after download. Chromium displayed the passed count and individual passed and failed checks using an intercepted response. Studio type checking and all 138 Python tests passed.
+- Live Windows acceptance cancelled an active Python render, rejected a second job during cancellation, and rejected download of the cancelled output. Windows taskkill timed out, so Studio waited for Python to exit before releasing the job slot and discarding output. Retry retained Draft, verified 96 frames, passed all 14 Python checks, and kept the report after download.
+- Final Windows acceptance: the test polls for removal of the temporary workspace after download, verifies HTTP 409 on repeat download, and confirms the report remains available. A real square video failed the Python 9:16 quality check. Chromium submitted the job through Studio and showed the failed Aspect ratio check and Retry draft control. The failed job workspace was also cleaned. Run node tests/studio_production_acceptance.mjs with compatible local media tools to reproduce.
+
+- Phase 7.9.2 regression gates all passed: lint, Studio type check, Studio build, Remotion build, 138 Python tests and Git whitespace checks. Vite still reports its bundle-size warning.
+
 ## Recommended implementation order
 
 1. Review the portable backup and conflict recovery changes.

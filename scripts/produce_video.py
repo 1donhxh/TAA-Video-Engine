@@ -6,6 +6,7 @@ import time
 
 from datetime import datetime, timezone
 from pathlib import Path
+from collections.abc import Callable
 
 from pipeline.validator import (
     validate_file,
@@ -81,6 +82,8 @@ def produce_video(
     config_path: str | Path,
     profile: str = DEFAULT_PROFILE,
     skip_narration: bool = False,
+    *,
+    on_quality_report: Callable[[dict], None] | None = None,
 ) -> Path:
 
     started_at = datetime.now(timezone.utc)
@@ -309,6 +312,8 @@ def produce_video(
             project_id,
             full_integrity=True,
         )
+        if on_quality_report is not None:
+            on_quality_report(quality_report)
 
         if not quality_report["evaluation"]["passed"]:
 

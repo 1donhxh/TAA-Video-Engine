@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { DynamicVideoConfig } from "@engine/types/scene";
-import { exportIsActive, exportPresetHeader, type ExportPreset, type ExportStatus } from "../types/exportJob";
+import { exportIsActive, exportPresetHeader, productionProfileHeader, type ExportPreset, type ExportStatus } from "../types/exportJob";
 
 const jobs = "/__taa/export/jobs";
 
@@ -99,12 +99,14 @@ export function useStudioExport() {
         }
     }
 
-    function start(config: DynamicVideoConfig, name: string, preset: ExportPreset) {
+    function start(config: DynamicVideoConfig, name: string, preset: ExportPreset | { productionProfile: string }) {
         if (submitting.current || exportIsActive(job)) return;
         fileName.current = name.replace(/[^\p{L}\p{N} _-]/gu, "_").trim().slice(0, 100) || "TAA Studio";
-        void submit(jobs, {
+        const production = typeof preset !== "string";
+        void submit(production ? "/__taa/export/production" : jobs, {
             method: "POST",
-            headers: { "Content-Type": "application/json", [exportPresetHeader]: preset },
+            headers: { "Content-Type": "application/json",
+                [production ? productionProfileHeader : exportPresetHeader]: production ? preset.productionProfile : preset },
             body: JSON.stringify(config),
         });
     }

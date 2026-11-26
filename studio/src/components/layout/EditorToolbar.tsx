@@ -11,6 +11,7 @@ import {
 
 import Button from "../ui/Button";
 import IconButton from "../ui/IconButton";
+import ProductionProfilesDialog from "./ProductionProfilesDialog";
 import { saveProjects, useProjectSaveStatus } from "../../store/projectPersistence";
 import type { useStudioExport } from "../../hooks/useStudioExport";
 import { defaultExportPreset, exportIsActive, exportPresets, isExportPreset, type ExportPreset } from "../../types/exportJob";
@@ -19,6 +20,7 @@ type EditorToolbarProps = {
     projectName?: string;
     onBack?: () => void;
     onExport?: (preset: ExportPreset) => void;
+    onProductionExport?: (profile: string) => void;
     exportJob: ReturnType<typeof useStudioExport>;
 };
 
@@ -26,10 +28,12 @@ export default function EditorToolbar({
     projectName = "Untitled Project",
     onBack,
     onExport,
+    onProductionExport,
     exportJob,
 }: EditorToolbarProps) {
     const { job, pending, error, cancel, retry } = exportJob;
     const [preset, setPreset] = useState<ExportPreset>(defaultExportPreset);
+    const [profilesOpen, setProfilesOpen] = useState(false);
     const exporting = exportIsActive(job);
     const verification = job?.verification;
     const exportLabel = job?.cancelling ? "Cancelling…" : job && {
@@ -126,6 +130,8 @@ export default function EditorToolbar({
                     {Object.entries(exportPresets).map(([id, option]) =>
                         <option key={id} value={id}>{option.label}</option>)}
                 </select>}
+                {onProductionExport && <Button disabled={exporting || pending}
+                    onClick={() => setProfilesOpen(true)}>Production profiles</Button>}
                 <Button
                     variant="primary"
                     disabled={!onExport || exporting || pending}
@@ -137,10 +143,23 @@ export default function EditorToolbar({
                 </Button>
                 {exporting && <Button disabled={job?.cancelling} onClick={() => void cancel()}>Cancel export</Button>}
                 {(job?.state === "failed" || job?.state === "cancelled") &&
-                    <Button disabled={pending} onClick={retry}>Retry {exportPresets[job.preset].label}</Button>}
+                    <Button disabled={pending} onClick={retry}>Retry {job.productionProfile ?? exportPresets[job.preset].label}</Button>}
             </div>
+            {profilesOpen && onProductionExport && <ProductionProfilesDialog
+                onClose={() => setProfilesOpen(false)}
+                onExport={onProductionExport}
+                busy={exporting || pending}
+            />}
             {(exportLabel || error) && <section className="project-storage-notice" aria-label="MP4 export">
                 {exportLabel && <span role="status">{exportLabel}</span>}
+                {job?.productionProfile && <p>Python production · {job.productionProfile}</p>}
+                {job?.productionQuality && <details>
+                    <summary>Python quality checks · {job.productionQuality.checks.filter((check) => check.passed).length}
+                        /{job.productionQuality.checks.length} passed</summary>
+                    <ul>{job.productionQuality.checks.map((check) => <li key={check.name}>
+                        {check.passed ? "Passed" : "Failed"} · {check.name}
+                    </li>)}</ul>
+                </details>}
                 {job?.total !== undefined && job.frames !== undefined && exporting && (
                     <div>
                         <progress max={job.total} value={job.frames} aria-label="Frames rendered" />

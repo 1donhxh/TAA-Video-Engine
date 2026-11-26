@@ -1,7 +1,7 @@
-import { execFile, fork, type ChildProcess } from "node:child_process";
+import { execFile, fork, spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -14,8 +14,8 @@ import { AUDIO } from "../../src/config/audio";
 import { calculateTimeline } from "../../src/engine/calculateTimeline";
 import type { DynamicVideoConfig } from "../../src/types/scene";
 import { validateImportedConfig } from "../src/utils/importProject";
-import { defaultExportPreset, exportIsActive, exportPresetHeader, exportPresets, isExportPreset,
-    type ExportPreset, type ExportStatus } from "../src/types/exportJob";
+import { defaultExportPreset, exportIsActive, exportPresetHeader, exportPresets, isExportPreset, productionProfileHeader,
+    type ExportPreset, type ExportStatus, type ProductionQualityReport } from "../src/types/exportJob";
 import { ExportVerificationError, probeStudioExport } from "./probeStudioExport";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -45,8 +45,27 @@ function respond(response: ServerResponse, status: number, body: object) {
     response.end(JSON.stringify(body));
 }
 
-function snapshot({ id, preset, state, frames, total, error, cancelling, verification }: Job): ExportStatus {
-    return { id, preset, state, frames, total, error, cancelling, verification };
+function snapshot({ id, preset, productionProfile, productionQuality, state, frames, total, error, cancelling, verification }: Job): ExportStatus {
+    return { id, preset, productionProfile, productionQuality, state, frames, total, error, cancelling, verification };
+}
+
+async function readProductionQuality(directory: string): Promise<ProductionQualityReport | undefined> {
+    try {
+        return JSON.parse(await readFile(join(directory, "quality.json"), "utf8"));
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+            console.error("[Studio export] Python quality report unavailable", error);
+        }
+        return undefined;
+    }
+}
+
+async function productionCatalog() {
+    const { stdout } = await run("python", [join(root, "scripts", "pipeline", "export_profiles.py")], {
+        cwd: root, timeout: 5000, maxBuffer: 32 * 1024, windowsHide: true,
+    });
+    const catalog: { profiles: { name: string; scale: number; concurrency: number }[] } = JSON.parse(stdout);
+    return catalog;
 }
 
 function expectedMedia(config: DynamicVideoConfig): Job["expected"] {
@@ -122,14 +141,23 @@ async function mediaDirectory() {
 function render(job: Job, directory: string, binaries: string) {
     return new Promise<void>((resolve, reject) => {
         const { crf } = exportPresets[job.preset];
-        const child = fork(join(root, "studio", "server", "renderWorker.cjs"), [
+        const options = {
+            cwd: root, windowsHide: true, detached: !windows,
+            env: { ...process.env, TMP: directory, TEMP: directory, TMPDIR: directory },
+        };
+        const child = job.productionProfile ? spawn("python", [
+            "-u", join(root, "scripts", "studio_production.py"), directory, job.productionProfile,
+        ], {
+            ...options,
+            env: { ...options.env, TAA_REMOTION_BINARIES_DIR: binaries, PYTHONDONTWRITEBYTECODE: "1" },
+            stdio: ["ignore", "pipe", "pipe"],
+        }) : fork(join(root, "studio", "server", "renderWorker.cjs"), [
             "render", join(root, "src", "index.ts"), "DynamicVideo", join(directory, "video.mp4"),
             "--props=" + join(directory, "props.json"), "--codec=h264", "--concurrency=1",
             "--log=info", "--disallow-parallel-encoding", "--binaries-directory=" + binaries,
             ...(crf === null ? [] : ["--crf=" + crf]),
         ], {
-            cwd: root, windowsHide: true, detached: !windows,
-            env: { ...process.env, TMP: directory, TEMP: directory, TMPDIR: directory },
+            ...options,
             stdio: ["ignore", "pipe", "pipe", "ipc"],
         });
         job.child = child;
@@ -160,7 +188,9 @@ function render(job: Job, directory: string, binaries: string) {
                 const mediaFailure = /ffmpeg|ffprobe|EPIPE|3221225477/i.test(tail);
                 reject(new Error(mediaFailure
                     ? "The media encoder or probe failed. Check the Studio terminal and configure compatible binaries with TAA_REMOTION_BINARIES_DIR if needed."
-                    : "Remotion could not finish the video. Check the Studio terminal for the renderer error, then retry."));
+                    : job.productionProfile
+                        ? "Python production could not finish. Check the Studio terminal for validation or render details."
+                        : "Remotion could not finish the video. Check the Studio terminal for the renderer error, then retry."));
             }
         });
     });
@@ -185,14 +215,20 @@ export default function studioExport(): Plugin {
             if (job.cancelled) return;
             const directory = await mkdtemp(join(tmpdir(), "taa-export-"));
             job.directory = directory;
-            await writeFile(join(directory, "props.json"), job.config, "utf8");
+            await writeFile(join(directory, job.productionProfile ? "project.json" : "props.json"), job.config, "utf8");
             if (job.cancelled) return;
             deadline = setTimeout(() => {
                 job.timedOut = true;
                 job.probe?.abort();
                 void stopRenderer(job.child).catch(console.error);
             }, 20 * 60 * 1000);
-            await render(job, directory, binaries);
+            try {
+                await render(job, directory, binaries);
+            } finally {
+                if (job.productionProfile && !job.cancelled && !job.timedOut) {
+                    job.productionQuality = await readProductionQuality(directory);
+                }
+            }
             if (job.cancelled || job.timedOut) return;
             job.state = "verifying";
             job.probe = new AbortController();
@@ -231,8 +267,8 @@ export default function studioExport(): Plugin {
         }
     }
 
-    function start(config: string, preset: ExportPreset, expected: Job["expected"]) {
-        const job: Job = { id: randomUUID(), state: "queued", config, preset, expected, downloads: 0 };
+    function start(config: string, preset: ExportPreset, expected: Job["expected"], productionProfile?: string) {
+        const job: Job = { id: randomUUID(), state: "queued", config, preset, expected, productionProfile, downloads: 0 };
         current = job;
         job.done = new Promise<void>((resolve) => setImmediate(resolve)).then(() => execute(job));
         return job;
@@ -247,6 +283,9 @@ export default function studioExport(): Plugin {
             await stopRenderer(job.child);
         } catch (error) {
             console.error("[Studio export] Process cancellation", error);
+            // Keep the slot until Python exits if the OS denies tree termination.
+            // Releasing it earlier could overlap renders.
+            if (job.productionProfile) return;
             if (job.child) {
                 job.cancelled = false;
                 job.cancelling = false;
@@ -282,7 +321,21 @@ export default function studioExport(): Plugin {
             fail(response, 403, "Open Studio at its local 127.0.0.1 address.");
             return;
         }
-        if (request.method === "POST" && (path === "/__taa/export" || path === "/__taa/export/jobs")) {
+        if (path === "/__taa/export/profiles") {
+            if (request.method !== "GET") {
+                fail(response, 405, "Production profiles are read-only.");
+                return;
+            }
+            try {
+                respond(response, 200, await productionCatalog());
+            } catch (error) {
+                console.error("[Studio export] Production profiles unavailable", error);
+                fail(response, 503, "Python production profiles are unavailable. Check that python is on PATH and see the Studio terminal.");
+            }
+            return;
+        }
+        const production = path === "/__taa/export/production";
+        if (request.method === "POST" && (path === "/__taa/export" || path === "/__taa/export/jobs" || production)) {
             if (exportIsActive(current) || current?.downloads) {
                 request.resume();
                 fail(response, 409, "Studio already has an active export. Wait for it or cancel it before exporting again.");
@@ -292,7 +345,7 @@ export default function studioExport(): Plugin {
                 fail(response, 415, "Expected a Studio project.");
                 return;
             }
-            const preset = request.headers[exportPresetHeader] ?? defaultExportPreset;
+            const preset = production ? defaultExportPreset : request.headers[exportPresetHeader] ?? defaultExportPreset;
             if (!isExportPreset(preset)) {
                 request.resume();
                 fail(response, 400, "Unknown export quality preset. Choose Compact, Balanced, or High Quality.");
@@ -321,17 +374,35 @@ export default function studioExport(): Plugin {
                 fail(response, 400, error instanceof Error ? error.message : "Invalid project configuration.");
                 return;
             }
+            const expected = expectedMedia(config);
+            let profile: string | undefined;
+            if (production) {
+                const requested = request.headers[productionProfileHeader];
+                const selected = (await productionCatalog()).profiles.find((entry) => entry.name === requested);
+                if (!selected || selected.concurrency !== 1 || !Number.isFinite(selected.scale) || selected.scale <= 0) {
+                    fail(response, 400, "Choose a supported single-render Python production profile.");
+                    return;
+                }
+                expected.width *= selected.scale;
+                expected.height *= selected.scale;
+                if (expected.width % 2 !== 0 || expected.height % 2 !== 0 || expected.width * expected.height > 7680 * 4320) {
+                    fail(response, 400, "The production profile requires even output dimensions up to 8K.");
+                    return;
+                }
+                profile = selected.name;
+            }
             if (exportIsActive(current) || current?.downloads) {
                 fail(response, 409, "Studio already has an active export.");
                 return;
             }
             const previous = current;
-            const job = start(JSON.stringify({ config, preserveSceneTiming: true }), preset, expectedMedia(config));
+            const input = production ? { ...config, preserveSceneTiming: true } : { config, preserveSceneTiming: true };
+            const job = start(JSON.stringify(input), preset, expected, profile);
             if (previous) {
                 clearTimeout(previous.expiry);
                 void cleanup(previous).catch(console.error);
             }
-            if (path.endsWith("/jobs")) {
+            if (path.endsWith("/jobs") || production) {
                 respond(response, 202, snapshot(job));
                 return;
             }
@@ -365,7 +436,7 @@ export default function studioExport(): Plugin {
                 fail(response, 409, "The previous export's temporary files could not be removed. See the Studio terminal.");
                 return;
             }
-            respond(response, 202, snapshot(start(job.config, job.preset, job.expected)));
+            respond(response, 202, snapshot(start(job.config, job.preset, job.expected, job.productionProfile)));
         } else if (match[2] === "download" && request.method === "GET") {
             await download(job, response);
         } else {
@@ -384,7 +455,8 @@ export default function studioExport(): Plugin {
             });
             server.middlewares.use((request, response, next) => {
                 const path = request.url ?? "";
-                if (path !== "/__taa/export" && !path.startsWith("/__taa/export/jobs")) return next();
+                if (path !== "/__taa/export" && path !== "/__taa/export/profiles" && path !== "/__taa/export/production" &&
+                    !path.startsWith("/__taa/export/jobs")) return next();
                 void handle(request, response, path).catch((error: unknown) => {
                     console.error("[Studio export]", error);
                     if (!response.headersSent && !response.destroyed) {
