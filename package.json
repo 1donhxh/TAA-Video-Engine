@@ -36,7 +36,8 @@
     "studio:dev": "vite --config studio/vite.config.ts",
     "studio:build": "vite build --config studio/vite.config.ts",
     "studio:preview": "vite preview --config studio/vite.config.ts",
-    "studio:check": "tsc --project studio/tsconfig.json --noEmit"
+    "studio:check": "tsc --project studio/tsconfig.json --noEmit",
+    "studio:regression": "npm run lint && npm run studio:check && npm run studio:build && npm run build && python -m unittest discover -v && node --experimental-strip-types tests/studio_export_integrity.mjs && git diff --check"
   },
   "allowScripts": {
     "esbuild": false

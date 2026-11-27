@@ -870,6 +870,18 @@ Studio checks the selected FFmpeg and FFprobe executables before starting a rend
 
 The static Studio build has no local renderer.
 
+### Studio regression checks
+
+From the repository root, use Node.js 24, Python, FFmpeg with the `libx264` and AAC encoders, and FFprobe on PATH. The integrity test creates and removes its own temporary MP4. Set `TAA_REMOTION_BINARIES_DIR` if you want to use a compatible media-tool directory.
+
+```powershell
+npm.cmd run studio:regression
+```
+
+The command stops on the first failure. It runs lint, Studio type checking, both builds, the Python suite, focused MP4 integrity checks, and Git's whitespace check. Run the live export lifecycle and Python production acceptance separately when testing the full render flow.
+
+GitHub Actions runs **Studio regression** on pull requests and pushes to `main` and `feature/taa-studio`. The Ubuntu runner installs FFmpeg and FFprobe and runs the same regression command.
+
 ## Version History
 
 ### Version 1.0.0

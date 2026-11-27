@@ -423,6 +423,14 @@ Run `python tests/mixed_media_acceptance.py` with Studio running on port 5174 an
 
 - Phase 7.9.2 regression gates all passed: lint, Studio type check, Studio build, Remotion build, 138 Python tests and Git whitespace checks. Vite still reports its bundle-size warning.
 
+## Studio regression automation
+
+- `npm.cmd run studio:regression` runs lint, Studio type checking, Studio and Remotion builds, the Python suite, focused MP4 integrity checks, and Git whitespace checks. The README documents the local fixture and media-tool prerequisites.
+- The full command passed on Windows with 138 Python tests. The integrity checks accepted the valid fixture and rejected a dimension mismatch and truncated MP4. The mismatch assertion now matches Studio's multiplication sign. Vite still reports its bundle-size warning.
+- The focused MP4 integrity test now generates and removes a temporary 96-frame H.264/AAC fixture. It uses FFmpeg and FFprobe from PATH by default and still supports the explicit media-tool directory or a caller-supplied MP4.
+- Added the Studio regression GitHub Actions workflow for pull requests and pushes to `main` and `feature/taa-studio`. It runs the same regression command on Ubuntu 24.04 with Node.js 24, Python 3.14, FFmpeg and FFprobe. The workflow also checks the pull request diff for whitespace errors. Local YAML parsing and wiring checks passed.
+- Next checkpoint: review the first hosted run after the workflow is pushed. Live browser and Windows render acceptance remain separate milestones.
+
 ## Recommended implementation order
 
 1. Review the portable backup and conflict recovery changes.
