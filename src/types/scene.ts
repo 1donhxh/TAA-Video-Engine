@@ -105,6 +105,81 @@ export type BarChartElement = BaseElement & {
   highlightIndex?: number;
 };
 
+// =====================================================
+// PIE CHART
+// =====================================================
+
+export type PieChartItem = {
+  label: string;
+  value: number;
+  color?: string;
+};
+
+export type PieChartElement = BaseElement & {
+  type: "pie-chart";
+  title?: string;
+  data: PieChartItem[];
+  height?: number;
+  duration?: number;
+  backgroundColor?: string;
+  textColor?: string;
+  showLabels?: boolean;
+  showLegend?: boolean;
+  showPercentages?: boolean;
+  innerRadius?: number;
+};
+
+// =====================================================
+// LINE CHART
+// =====================================================
+
+export type LineChartPoint = {
+  label: string;
+  value: number;
+};
+
+export type LineChartElement = BaseElement & {
+  type: "line-chart";
+  title?: string;
+  data: LineChartPoint[];
+  height?: number;
+  duration?: number;
+  color?: string;
+  backgroundColor?: string;
+  textColor?: string;
+  strokeWidth?: number;
+  showPoints?: boolean;
+  showGrid?: boolean;
+  showLabels?: boolean;
+  showValues?: boolean;
+  prefix?: string;
+  suffix?: string;
+};
+
+// =====================================================
+// PROGRESS BAR
+// =====================================================
+
+export type ProgressBarElement = BaseElement & {
+  type: "progress-bar";
+  label?: string;
+  value: number;
+  from?: number;
+  height?: number;
+  duration?: number;
+  color?: string;
+  trackColor?: string;
+  textColor?: string;
+  fontSize?: number;
+  borderRadius?: number;
+  showValue?: boolean;
+  decimals?: number;
+};
+
+// =====================================================
+// SHARED SCENE ELEMENT UNION
+// =====================================================
+
 export type SceneElement =
   | TextElement
   | CounterElement
@@ -112,7 +187,10 @@ export type SceneElement =
   | ImageElement
   | ShapeElement
   | CreditCardElement
-  | BarChartElement;
+  | BarChartElement
+  | PieChartElement
+  | LineChartElement
+  | ProgressBarElement;
 
 export type SceneConfig = {
   id: string;

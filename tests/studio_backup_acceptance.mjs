@@ -8,6 +8,82 @@ const fixture = JSON.parse(await readFile(new URL("../out/mixed-media-acceptance
 const ding = await readFile(new URL("../public/audio/sfx/ding.wav", import.meta.url));
 fixture.scenes[1].soundEffects[0].src = `data:audio/wav;base64,${ding.toString("base64")}`;
 fixture.scenes[0].narration = "T A A Studio check";
+fixture.scenes[0].elements.push(
+    {
+        id: "backup-pie-chart",
+        type: "pie-chart",
+        position: { x: 50, y: 25 },
+        width: 560,
+        height: 480,
+        title: "Market Share",
+        data: [
+            { label: "A", value: 60, color: "#FBC32E" },
+            { label: "B", value: 40, color: "#22C55E" },
+            { label: "C", value: 0 },
+        ],
+        innerRadius: 0.5,
+        backgroundColor: "#101827",
+        textColor: "#FFFFFF",
+        showLabels: true,
+        showLegend: true,
+        showPercentages: true,
+        duration: 30,
+    },
+    {
+        id: "backup-line-chart",
+        type: "line-chart",
+        position: { x: 50, y: 50 },
+        width: 560,
+        height: 360,
+        title: "Monthly Growth",
+        data: [
+            { label: "Jan", value: -20 },
+            { label: "Feb", value: 0 },
+            { label: "Mar", value: 80 },
+        ],
+        color: "#FBC32E",
+        backgroundColor: "#101827",
+        textColor: "#FFFFFF",
+        strokeWidth: 4,
+        showPoints: true,
+        showGrid: true,
+        showLabels: true,
+        showValues: true,
+        prefix: "$",
+        suffix: "",
+        duration: 30,
+    },
+    {
+        id: "backup-progress-bar",
+        type: "progress-bar",
+        position: { x: 50, y: 75 },
+        width: 520,
+        height: 40,
+        label: "Completion",
+        from: 100,
+        value: 75.25,
+        decimals: 2,
+        color: "#FBC32E",
+        trackColor: "#94A3B8",
+        textColor: "#222222",
+        fontSize: 48,
+        borderRadius: 20,
+        showValue: true,
+        duration: 30,
+    },
+    {
+        id: "backup-lightbulb",
+        type: "shape",
+        shape: "lightbulb",
+        position: { x: 75, y: 15 },
+        width: 180,
+        height: 110,
+        color: "#FBC32E",
+        rotation: 15,
+        duration: 20,
+    },
+);
+
 const browser = await openBrowser("chrome");
 
 async function tab(pageIndex) {
@@ -81,6 +157,63 @@ try {
         const invalidEffects = JSON.parse(file);
         invalidEffects.project.config.scenes[1].soundEffects = [null];
         await restore(JSON.stringify(invalidEffects), "invalid sound effects", false);
+        const invalidDataCases = [
+            ["backup-pie-chart", { data: [] }, "Invalid data"],
+            ["backup-pie-chart", {
+                data: [{ label: "A", value: 0 }],
+            }, "Invalid pie chart total"],
+            ["backup-pie-chart", {
+                data: [{ label: "A", value: -1 }],
+            }, "Invalid data value"],
+            ["backup-pie-chart", {
+                data: [{ label: "A", value: 50, color: "invalid" }],
+            }, "Invalid segment color"],
+            ["backup-pie-chart", { innerRadius: 0.9 }, "Invalid innerRadius"],
+            ["backup-pie-chart", { showLegend: "true" }, "Invalid showLegend"],
+            ["backup-line-chart", { data: null }, "Invalid data"],
+            ["backup-line-chart", {
+                data: [{ label: "A", value: -1000000001 }],
+            }, "Invalid data value"],
+            ["backup-line-chart", { strokeWidth: 21 }, "Invalid strokeWidth"],
+            ["backup-line-chart", { showGrid: 1 }, "Invalid showGrid"],
+            ["backup-progress-bar", { value: 101 }, "Invalid value"],
+            ["backup-progress-bar", { value: undefined }, "Invalid value"],
+            ["backup-progress-bar", { from: -1 }, "Invalid from"],
+            ["backup-progress-bar", { decimals: 3 }, "Invalid decimals"],
+            ["backup-progress-bar", { showValue: "true" }, "Invalid showValue"],
+            ["backup-progress-bar", { trackColor: "invalid" }, "Invalid trackColor"],
+            ["backup-progress-bar", { duration: 3601 }, "Invalid duration"],
+        ];
+
+        for (const [id, changes, expected] of invalidDataCases) {
+            const invalid = JSON.parse(file);
+            const config = invalid.project.config;
+
+            const element = config.scenes
+                .flatMap((scene) => scene.elements)
+                .find((item) => item.id === id);
+
+            if (!element) throw Error(`Missing fixture element: ${id}`);
+
+            Object.assign(element, changes);
+
+            let importError = "";
+
+            try {
+                importProjectFromJson(JSON.stringify(config));
+            } catch (error) {
+                importError = String(error);
+            }
+
+            if (!importError.includes(expected)) {
+                throw Error(
+                    `Expected ${expected} for ${id}; received ${importError}`
+                );
+            }
+
+            await restore(JSON.stringify(invalid), expected, false);
+        }
+
         const before = store.getState().projects.length;
         await restore(file, "Backup accepted", true);
         await restore(file, "Backup accepted", true);

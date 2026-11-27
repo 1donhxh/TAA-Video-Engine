@@ -53,6 +53,32 @@ export default function ElementInspector({ element, sceneFrames, compositionWidt
     const timing = (duration: number) => number("Animation duration (frames)", duration, 1, 3600,
         (value) => onChange({ duration: Math.round(value) }));
 
+    const toggle = (
+        label: string,
+        checked: boolean,
+        commit: (value: boolean) => void
+    ) => (
+        <label>
+            <span>{label}</span>
+            <input
+                type="checkbox"
+                checked={checked}
+                onChange={(event) => commit(event.target.checked)}
+            />
+        </label>
+    );
+
+    const chartPalette = [
+        "#FBC32E",
+        "#22C55E",
+        "#94A3B8",
+        "#3B82F6",
+        "#C8103D",
+        "#A855F7",
+        "#F97316",
+        "#14B8A6",
+    ];
+
     const details = () => {
         switch (element.type) {
             case "text":
@@ -134,6 +160,228 @@ export default function ElementInspector({ element, sceneFrames, compositionWidt
                     {color("Card color", element.color ?? BRAND.colors.navy, (value) => onChange({ color: value }))}
                     {color("Accent color", element.accentColor ?? BRAND.colors.yellow, (accentColor) => onChange({ accentColor }))}
                 </Section>;
+            case "pie-chart": {
+                const updateData = (data: typeof element.data) => {
+                    if (
+                        data.length >= 1 &&
+                        data.length <= 8 &&
+                        data.every((item) =>
+                            Number.isFinite(item.value) &&
+                            item.value >= 0 &&
+                            item.value <= 1e9
+                        ) &&
+                        data.some((item) => item.value > 0)
+                    ) {
+                        onChange({ data });
+                    }
+                };
+
+                return <Section title="Pie chart">
+                    {text("Title", element.title ?? "", (title) =>
+                        onChange({ title }))}
+                    {width(560)}
+                    {number("Height (px)", element.height ?? 480,
+                        150, 4096, (height) => onChange({ height }))}
+                    {color("Background color",
+                        element.backgroundColor ?? BRAND.colors.navy,
+                        (backgroundColor) => onChange({ backgroundColor }))}
+                    {color("Text color",
+                        element.textColor ?? BRAND.colors.white,
+                        (textColor) => onChange({ textColor }))}
+                    {number("Inner radius (%)",
+                        (element.innerRadius ?? 0) * 100,
+                        0, 80,
+                        (value) => onChange({ innerRadius: value / 100 }))}
+                    {toggle("Show labels", element.showLabels ?? true,
+                        (showLabels) => onChange({ showLabels }))}
+                    {toggle("Show legend", element.showLegend ?? true,
+                        (showLegend) => onChange({ showLegend }))}
+                    {toggle("Show percentages", element.showPercentages ?? true,
+                        (showPercentages) => onChange({ showPercentages }))}
+                    {timing(element.duration ?? 30)}
+
+                    <h3>Chart data</h3>
+
+                    {element.data.map((segment, index) => {
+                        const editSegment = (changes: Partial<typeof segment>) =>
+                            updateData(element.data.map((item, itemIndex) =>
+                                itemIndex === index
+                                    ? { ...item, ...changes }
+                                    : item
+                            ));
+
+                        const otherPositive = element.data.some(
+                            (item, itemIndex) =>
+                                itemIndex !== index && item.value > 0
+                        );
+
+                        return <div className="inspector-grid" key={index}>
+                            {text(`Segment ${index + 1} label`, segment.label,
+                                (label) => editSegment({ label }))}
+                            {number(`Segment ${index + 1} value`,
+                                segment.value, otherPositive ? 0 : 0.01,
+                                1e9, (value) => editSegment({ value }), 0.01)}
+                            {color(`Segment ${index + 1} color`,
+                                segment.color ?? chartPalette[index % chartPalette.length],
+                                (value) => editSegment({ color: value }))}
+                            <button
+                                type="button"
+                                className="inspector-scene-button"
+                                disabled={element.data.length <= 1 || !otherPositive}
+                                onClick={() => updateData(
+                                    element.data.filter((_, itemIndex) =>
+                                        itemIndex !== index
+                                    )
+                                )}
+                            >
+                                Remove segment {index + 1}
+                            </button>
+                        </div>;
+                    })}
+
+                    <button
+                        type="button"
+                        className="inspector-scene-button"
+                        disabled={element.data.length >= 8}
+                        onClick={() => updateData([
+                            ...element.data,
+                            {
+                                label: `Segment ${element.data.length + 1}`,
+                                value: 10,
+                                color: chartPalette[
+                                    element.data.length % chartPalette.length
+                                ],
+                            },
+                        ])}
+                    >
+                        Add segment
+                    </button>
+                    <p>Maximum 8 segments. At least one must have a positive value.</p>
+                </Section>;
+            }
+
+            case "line-chart": {
+                const updateData = (data: typeof element.data) => {
+                    if (
+                        data.length >= 1 &&
+                        data.length <= 8 &&
+                        data.every((item) =>
+                            Number.isFinite(item.value) &&
+                            Math.abs(item.value) <= 1e9
+                        )
+                    ) {
+                        onChange({ data });
+                    }
+                };
+
+                return <Section title="Line chart">
+                    {text("Title", element.title ?? "", (title) =>
+                        onChange({ title }))}
+                    {width(560)}
+                    {number("Height (px)", element.height ?? 360,
+                        150, 4096, (height) => onChange({ height }))}
+                    {color("Line color", element.color ?? BRAND.colors.yellow,
+                        (value) => onChange({ color: value }))}
+                    {color("Background color",
+                        element.backgroundColor ?? BRAND.colors.navy,
+                        (backgroundColor) => onChange({ backgroundColor }))}
+                    {color("Text color",
+                        element.textColor ?? BRAND.colors.white,
+                        (textColor) => onChange({ textColor }))}
+                    {number("Line thickness (px)", element.strokeWidth ?? 4,
+                        1, 20, (strokeWidth) => onChange({ strokeWidth }))}
+                    {text("Prefix", element.prefix ?? "",
+                        (prefix) => onChange({ prefix }))}
+                    {text("Suffix", element.suffix ?? "",
+                        (suffix) => onChange({ suffix }))}
+                    {toggle("Show data points", element.showPoints ?? true,
+                        (showPoints) => onChange({ showPoints }))}
+                    {toggle("Show grid", element.showGrid ?? true,
+                        (showGrid) => onChange({ showGrid }))}
+                    {toggle("Show labels", element.showLabels ?? true,
+                        (showLabels) => onChange({ showLabels }))}
+                    {toggle("Show values", element.showValues ?? true,
+                        (showValues) => onChange({ showValues }))}
+                    {timing(element.duration ?? 30)}
+
+                    <h3>Chart data</h3>
+
+                    {element.data.map((point, index) => {
+                        const editPoint = (changes: Partial<typeof point>) =>
+                            updateData(element.data.map((item, itemIndex) =>
+                                itemIndex === index
+                                    ? { ...item, ...changes }
+                                    : item
+                            ));
+
+                        return <div className="inspector-grid" key={index}>
+                            {text(`Point ${index + 1} label`, point.label,
+                                (label) => editPoint({ label }))}
+                            {number(`Point ${index + 1} value`, point.value,
+                                -1e9, 1e9,
+                                (value) => editPoint({ value }), 0.01)}
+                            <button
+                                type="button"
+                                className="inspector-scene-button"
+                                disabled={element.data.length <= 1}
+                                onClick={() => updateData(
+                                    element.data.filter((_, itemIndex) =>
+                                        itemIndex !== index
+                                    )
+                                )}
+                            >
+                                Remove point {index + 1}
+                            </button>
+                        </div>;
+                    })}
+
+                    <button
+                        type="button"
+                        className="inspector-scene-button"
+                        disabled={element.data.length >= 8}
+                        onClick={() => updateData([
+                            ...element.data,
+                            {
+                                label: `Point ${element.data.length + 1}`,
+                                value: 0,
+                            },
+                        ])}
+                    >
+                        Add point
+                    </button>
+                    <p>Maximum 8 data points. Negative values are supported.</p>
+                </Section>;
+            }
+
+            case "progress-bar":
+                return <Section title="Progress bar">
+                    {text("Label", element.label ?? "",
+                        (label) => onChange({ label }))}
+                    {width(520)}
+                    {number("Bar height (px)", element.height ?? 40,
+                        1, 4096, (height) => onChange({ height }))}
+                    {number("Starting percentage", element.from ?? 0,
+                        0, 100, (from) => onChange({ from }), 0.01)}
+                    {number("Target percentage", element.value,
+                        0, 100, (value) => onChange({ value }), 0.01)}
+                    {number("Decimal places", element.decimals ?? 0,
+                        0, 2, (decimals) =>
+                            onChange({ decimals: Math.round(decimals) }))}
+                    {number("Font size (px)", element.fontSize ?? 48,
+                        1, 300, (fontSize) => onChange({ fontSize }))}
+                    {number("Corner radius (px)", element.borderRadius ?? 20,
+                        0, 999, (borderRadius) => onChange({ borderRadius }))}
+                    {color("Fill color", element.color ?? BRAND.colors.yellow,
+                        (value) => onChange({ color: value }))}
+                    {color("Track color", element.trackColor ?? "#94A3B8",
+                        (trackColor) => onChange({ trackColor }))}
+                    {color("Text color", element.textColor ?? BRAND.colors.black,
+                        (textColor) => onChange({ textColor }))}
+                    {toggle("Show percentage", element.showValue ?? true,
+                        (showValue) => onChange({ showValue }))}
+                    {timing(element.duration ?? 30)}
+                </Section>;
+
             case "bar-chart":
                 return <Section title="Bar chart">
                     {text("Title", element.title ?? "", (title) => onChange({ title }))}

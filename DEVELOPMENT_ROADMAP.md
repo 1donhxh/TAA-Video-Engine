@@ -722,3 +722,76 @@ Previous checkpoint: 56c6a2b
 Continue Phase 8.6.5.3 with the remaining Data and Branding
 elements. Evaluate editable data requirements before adding
 pie charts, line charts and progress bars.
+
+---
+
+### Phase 8.6.5.4 - Data Visualization and Branding Expansion
+
+**Date:** 2026-11-27
+**Status:** IMPLEMENTED AND VERIFIED
+**Batch:** 6
+**Previous checkpoint:** 25a9a18f7cb6c84066ee28fffd9f7aa198ab1ba9
+
+#### Implemented
+
+- Animated Pie Chart with editable segments, colors, labels,
+  percentages, legend and doughnut configuration.
+- Animated Line Chart with editable positive, zero and negative
+  values, markers, grid, labels, stroke width and formatting.
+- Animated Progress Bar with increasing and decreasing values,
+  configurable colors, dimensions, precision and border radius.
+- Standalone Lightbulb branding vector.
+- Shared scene types, element factory and renderer integration.
+- Element library registration and inspector controls.
+- TypeScript import validation and Python production validation.
+- Backup and restoration compatibility.
+
+#### Acceptance evidence
+
+- Manual data visualization acceptance: 24/24 passed.
+- Full Studio regression: PASS.
+- Browser smoke tests: PASS.
+- Export lifecycle and integrity checks: PASS.
+- Mixed-media MP4 acceptance: PASS.
+- All 19 vector silhouette checks: PASS.
+- Data visualization MP4 acceptance: PASS.
+- All 17 decoded pixel assertions: PASS.
+- Data visualization export: H.264, 360x640, 24 FPS,
+  48 frames, 2 seconds, no audio.
+- Backup and restoration acceptance: PASS.
+- 17 invalid data configurations tested through both
+  direct JSON import and backup restoration.
+- Concurrent save conflict and durable recovery: PASS.
+
+#### Implementation notes
+
+- Existing mascot lightbulb behavior remains unchanged.
+- Mixed-media disappearance sampling coordinate changed from
+  (180, 508) to (210, 544) based on decoded pixel evidence.
+- Existing pixel tolerance retained.
+- No production renderer changes were required for that correction.
+- Local Windows rendering used the existing system FFmpeg override.
+- Dedicated data visualization acceptance remains a separate test.
+- Untracked src/config.lnk is excluded from version control.
+
+#### Element library coverage
+
+- Basic: 7/7
+- Technology: 11/11
+- Finance: 5/5
+- Data: 5/5
+- Media: 1/3
+- Branding: 2/3
+- Total: 31/34 (91.2%)
+
+#### Remaining scope
+
+- SVG element support.
+- Video element support.
+- Reusable project media foundations.
+- Brand Logo deferred by project owner.
+- Advanced timeline and narration workflows.
+
+#### Next checkpoint
+
+Batch 7 - Reusable Media Foundations.

@@ -14,6 +14,9 @@ import { AnimatedCounter } from "../components/AnimatedCounter";
 import { Mascot } from "../components/Mascot";
 import { CreditCard } from "../components/CreditCard";
 import { AnimatedBarChart } from "../components/AnimatedBarChart";
+import { AnimatedPieChart } from "../components/AnimatedPieChart";
+import { AnimatedLineChart } from "../components/AnimatedLineChart";
+import { AnimatedProgressBar } from "../components/AnimatedProgressBar";
 
 import type { SceneElement } from "../types/scene";
 
@@ -155,6 +158,30 @@ export const ElementRenderer: React.FC<
             prefix={element.prefix}
             suffix={element.suffix}
             highlightIndex={element.highlightIndex}
+            start={start}
+          />
+        );
+
+      case "pie-chart":
+        return (
+          <AnimatedPieChart
+            {...element}
+            start={start}
+          />
+        );
+
+      case "line-chart":
+        return (
+          <AnimatedLineChart
+            {...element}
+            start={start}
+          />
+        );
+
+      case "progress-bar":
+        return (
+          <AnimatedProgressBar
+            {...element}
             start={start}
           />
         );

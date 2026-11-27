@@ -304,6 +304,83 @@ export function createElement(
                 duration: 30,
             };
 
+        // PIE CHART
+
+        case "pie-chart":
+            return {
+                ...createBaseProperties(options, 560),
+
+                type: "pie-chart",
+                title: "Distribution",
+                height: 480,
+
+                data: [
+                    { label: "A", value: 50, color: "#FBC32E" },
+                    { label: "B", value: 30, color: "#22C55E" },
+                    { label: "C", value: 20, color: "#94A3B8" },
+                ],
+
+                duration: 30,
+                backgroundColor: "#101827",
+                textColor: "#FFFFFF",
+                showLabels: true,
+                showLegend: true,
+                showPercentages: true,
+                innerRadius: 0,
+            };
+
+        // LINE CHART
+
+        case "line-chart":
+            return {
+                ...createBaseProperties(options, 560),
+
+                type: "line-chart",
+                title: "Monthly Growth",
+                height: 360,
+
+                data: [
+                    { label: "Jan", value: 20 },
+                    { label: "Feb", value: 45 },
+                    { label: "Mar", value: 30 },
+                    { label: "Apr", value: 65 },
+                    { label: "May", value: 85 },
+                ],
+
+                duration: 30,
+                color: "#FBC32E",
+                backgroundColor: "#101827",
+                textColor: "#FFFFFF",
+                strokeWidth: 4,
+                showPoints: true,
+                showGrid: true,
+                showLabels: true,
+                showValues: true,
+                prefix: "",
+                suffix: "",
+            };
+
+        // PROGRESS BAR
+
+        case "progress-bar":
+            return {
+                ...createBaseProperties(options, 520),
+
+                type: "progress-bar",
+                label: "Progress",
+                from: 0,
+                value: 75,
+                height: 40,
+                duration: 30,
+                color: "#FBC32E",
+                trackColor: "#94A3B8",
+                textColor: "#222222",
+                fontSize: 48,
+                borderRadius: 20,
+                showValue: true,
+                decimals: 0,
+            };
+
         // IMAGE
 
         case "image": {
@@ -387,6 +464,15 @@ export function getElementLibraryId(
 
         case "bar-chart":
             return "bar-chart";
+
+        case "pie-chart":
+            return "pie-chart";
+
+        case "line-chart":
+            return "line-chart";
+
+        case "progress-bar":
+            return "progress-bar";
 
         default:
             throw new Error(

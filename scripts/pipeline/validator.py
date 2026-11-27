@@ -25,6 +25,9 @@ VALID_ELEMENT_TYPES = {
     "shape",
     "credit-card",
     "bar-chart",
+    "pie-chart",
+    "line-chart",
+    "progress-bar",
 }
 
 VALID_BACKGROUND_TYPES = {"grid", "solid"}

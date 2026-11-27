@@ -44,6 +44,7 @@ VALID_SHAPES = {
     "coin",
     "wallet",
     "bank",
+    "lightbulb",
 }
 
 VALID_ALIGNMENTS = {
@@ -250,6 +251,147 @@ def validate_captions(
     return errors
 
 
+def validate_data_element(
+    element: dict,
+    label: str,
+) -> list[str]:
+
+    errors = []
+    kind = element.get("type")
+
+    if kind not in ("pie-chart", "line-chart", "progress-bar"):
+        return errors
+
+    def numbers(fields):
+        for field, minimum, maximum, integer in fields:
+            errors.extend(
+                validate_number(
+                    element, field, label,
+                    minimum, maximum, integer
+                )
+            )
+
+    def strings(fields):
+        for field in fields:
+            if field in element and not isinstance(element[field], str):
+                errors.append(
+                    f"{label}: {field} must be a string."
+                )
+
+    def booleans(fields):
+        for field in fields:
+            errors.extend(
+                validate_boolean(element, field, label)
+            )
+
+    def colors(fields):
+        errors.extend(
+            validate_colors(element, fields, label)
+        )
+
+    minimum_size = 1 if kind == "progress-bar" else 150
+
+    numbers([
+        ("width", minimum_size, 4096, False),
+        ("height", minimum_size, 4096, False),
+        ("duration", 1, 3600, True),
+    ])
+
+    if kind == "progress-bar":
+
+        if "value" not in element:
+            errors.append(f"{label}: value is required.")
+
+        numbers([
+            ("value", 0, 100, False),
+            ("from", 0, 100, False),
+            ("decimals", 0, 2, True),
+            ("fontSize", 1, 300, False),
+            ("borderRadius", 0, 999, False),
+        ])
+
+        strings(["label"])
+        colors(["color", "trackColor", "textColor"])
+        booleans(["showValue"])
+
+        return errors
+
+    strings(["title"])
+    colors(["backgroundColor", "textColor"])
+    booleans(["showLabels"])
+
+    data = element.get("data")
+
+    if not isinstance(data, list) or not 1 <= len(data) <= 8:
+        errors.append(
+            f"{label}: Chart data must contain 1 to 8 items."
+        )
+    else:
+        has_positive_value = False
+
+        for index, item in enumerate(data, start=1):
+
+            item_label = f"{label}, item {index}"
+
+            if not isinstance(item, dict):
+                errors.append(
+                    f"{item_label}: Must be an object."
+                )
+                continue
+
+            if not isinstance(item.get("label"), str):
+                errors.append(
+                    f"{item_label}: label must be a string."
+                )
+
+            value = item.get("value")
+            minimum = 0 if kind == "pie-chart" else -1e9
+
+            if not is_number(value) or not minimum <= value <= 1e9:
+                errors.append(
+                    f"{item_label}: Invalid chart value."
+                )
+            elif value > 0:
+                has_positive_value = True
+
+            if kind == "pie-chart":
+                errors.extend(
+                    validate_colors(item, ["color"], item_label)
+                )
+
+        if kind == "pie-chart" and not has_positive_value:
+            errors.append(
+                f"{label}: Pie chart total must be greater than zero."
+            )
+
+    if kind == "pie-chart":
+
+        numbers([
+            ("innerRadius", 0, 0.8, False),
+        ])
+
+        booleans([
+            "showLegend",
+            "showPercentages",
+        ])
+
+    else:
+
+        numbers([
+            ("strokeWidth", 1, 20, False),
+        ])
+
+        colors(["color"])
+        strings(["prefix", "suffix"])
+
+        booleans([
+            "showPoints",
+            "showGrid",
+            "showValues",
+        ])
+
+    return errors
+
 def validate_element(
     element: dict,
     label: str,
@@ -291,6 +433,12 @@ def validate_element(
             label,
         )
     )
+
+    # Data visualization elements
+    if element_type in ("pie-chart", "line-chart", "progress-bar"):
+        errors.extend(validate_data_element(element, label))
+        return errors
+
 
     # Text
     if element_type == "text":

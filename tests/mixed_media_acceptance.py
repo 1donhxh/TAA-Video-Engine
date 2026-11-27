@@ -125,7 +125,8 @@ def make_project(folder):
                              layer("vector-banknote", "shape", 25, 27.34375, shape="banknote", width=140, height=70, color="#FFD400", start=18, duration=4),
                              layer("vector-coin", "shape", 75, 27.34375, shape="coin", width=90, height=90, color="#FFD400", start=18, duration=4),
                              layer("vector-wallet", "shape", 25, 64.84375, shape="wallet", width=140, height=90, color="#FFD400", start=18, duration=4),
-                             layer("vector-bank", "shape", 75, 64.84375, shape="bank", width=120, height=100, color="#FFD400", start=18, duration=4)],
+                             layer("vector-bank", "shape", 75, 64.84375, shape="bank", width=120, height=100, color="#FFD400", start=18, duration=4),
+                             layer("vector-lightbulb", "shape", 50, 75.625, shape="lightbulb", width=80, height=40, color="#FFD400", start=18, duration=4)],
                 "soundEffects": [{"id": "fixture-ding", "src": "audio/sfx/ding.wav", "start": 12, "volume": .55}],
             },
         ],
@@ -198,13 +199,18 @@ def verify(video):
         ("coin", (270, 172), (300, 175)),
         ("wallet", (55, 415), (145, 380)),
         ("bank", (270, 385), (270, 430)),
+        ("lightbulb", (180, 480), (145, 500)),
     ]:
         require(near(90, *filled, (255, 212, 0))
                 and near(90, *clear, (32, 76, 69)),
                 f"Incorrect {name} silhouette.")
 
+    require(near(75, 180, 480, (32, 76, 69)),
+            "Lightbulb appeared before its scheduled start.")
+
+
     # Confirm that the first group is no longer visible.
-    require(near(90, 180, 508, (32, 76, 69)),
+    require(near(90, 210, 544, (32, 76, 69)),
             "First vector group did not end.")
 
     require(near(90, 180, 288, (255, 212, 0)),

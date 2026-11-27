@@ -34,7 +34,153 @@ const supportedElements = new Set([
     "shape",
     "credit-card",
     "bar-chart",
+    "pie-chart",
+    "line-chart",
+    "progress-bar",
 ]);
+
+function validateDataElement(element: Record<string, unknown>): void {
+    const type = element.type;
+
+    if (type !== "pie-chart" &&
+        type !== "line-chart" &&
+        type !== "progress-bar") return;
+
+    function fail(field: string): never {
+        throw new Error(`Invalid ${field} for ${type} (${element.id}).`);
+    }
+
+    function numeric(
+        value: unknown,
+        min: number,
+        max: number,
+        integer = false
+    ): boolean {
+        return typeof value === "number" &&
+            Number.isFinite(value) &&
+            value >= min &&
+            value <= max &&
+            (!integer || Number.isSafeInteger(value));
+    }
+
+    function numberField(
+        field: string,
+        min: number,
+        max: number,
+        integer = false,
+        required = false
+    ): void {
+        if (element[field] === undefined && !required) return;
+
+        if (!numeric(element[field], min, max, integer)) {
+            fail(field);
+        }
+    }
+
+    function strings(fields: string[]): void {
+        for (const field of fields) {
+            if (element[field] !== undefined &&
+                typeof element[field] !== "string") {
+                fail(field);
+            }
+        }
+    }
+
+    function booleans(fields: string[]): void {
+        for (const field of fields) {
+            if (element[field] !== undefined &&
+                typeof element[field] !== "boolean") {
+                fail(field);
+            }
+        }
+    }
+
+    function validColor(value: unknown): boolean {
+        return typeof value === "string" &&
+            /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value);
+    }
+
+    function colors(fields: string[]): void {
+        for (const field of fields) {
+            if (element[field] !== undefined &&
+                !validColor(element[field])) {
+                fail(field);
+            }
+        }
+    }
+
+    numberField("duration", 1, 3600, true);
+
+    const minSize = type === "progress-bar" ? 1 : 150;
+
+    numberField("width", minSize, 4096);
+    numberField("height", minSize, 4096);
+
+    if (type === "progress-bar") {
+        numberField("value", 0, 100, false, true);
+        numberField("from", 0, 100);
+        numberField("decimals", 0, 2, true);
+        numberField("fontSize", 1, 300);
+        numberField("borderRadius", 0, 999);
+
+        strings(["label"]);
+        colors(["color", "trackColor", "textColor"]);
+        booleans(["showValue"]);
+
+        return;
+    }
+
+    const data = element.data;
+
+    if (!Array.isArray(data) ||
+        data.length < 1 ||
+        data.length > 8) {
+        fail("data");
+    }
+
+    let hasPositiveValue = false;
+
+    for (const item of data) {
+        if (!isObject(item)) fail("data item");
+
+        if (typeof item.label !== "string") {
+            fail("data label");
+        }
+
+        const minimum = type === "pie-chart" ? 0 : -1e9;
+
+        if (!numeric(item.value, minimum, 1e9)) {
+            fail("data value");
+        }
+
+        if (typeof item.value === "number" &&
+            item.value > 0) {
+            hasPositiveValue = true;
+        }
+
+        if (type === "pie-chart" &&
+            item.color !== undefined &&
+            !validColor(item.color)) {
+            fail("segment color");
+        }
+    }
+
+    strings(["title"]);
+    colors(["backgroundColor", "textColor"]);
+    booleans(["showLabels"]);
+
+    if (type === "pie-chart") {
+        if (!hasPositiveValue) fail("pie chart total");
+
+        numberField("innerRadius", 0, 0.8);
+        booleans(["showLegend", "showPercentages"]);
+    } else {
+        numberField("strokeWidth", 1, 20);
+        colors(["color"]);
+        strings(["prefix", "suffix"]);
+        booleans(["showPoints", "showGrid", "showValues"]);
+    }
+}
 
 export function validateImportedConfig(
     data: unknown
@@ -220,6 +366,8 @@ export function validateImportedConfig(
                     )}`
                 );
             }
+
+            validateDataElement(element);
 
             if (element.animationOffset !== undefined && (
                 typeof element.animationOffset !== "number" ||

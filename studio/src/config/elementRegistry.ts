@@ -343,7 +343,16 @@ export const ELEMENT_REGISTRY = {
         "data",
         "chart-pie",
         "Visualize proportions and percentages.",
-        ["statistics", "distribution", "graph"]
+        ["statistics", "distribution", "graph", "doughnut", "percentage"],
+        true,
+        [
+            ...BASE,
+            "resize",
+            "rotation",
+            "data",
+            "fill-color",
+            "animation",
+        ]
     ),
 
     "line-chart": defineElement(
@@ -352,7 +361,16 @@ export const ELEMENT_REGISTRY = {
         "data",
         "chart-line",
         "Visualize trends over time.",
-        ["graph", "growth", "statistics", "trend"]
+        ["graph", "growth", "statistics", "trend"],
+        true,
+        [
+            ...BASE,
+            "resize",
+            "rotation",
+            "data",
+            "fill-color",
+            "animation",
+        ]
     ),
 
     "progress-bar": defineElement(
@@ -361,7 +379,18 @@ export const ELEMENT_REGISTRY = {
         "data",
         "list-minus",
         "Visualize progress and completion.",
-        ["loading", "percentage", "meter"]
+        ["loading", "percentage", "meter", "completion", "battery"],
+        true,
+        [
+            ...BASE,
+            "resize",
+            "rotation",
+            "data",
+            "fill-color",
+            "font-size",
+            "border-radius",
+            "animation",
+        ]
     ),
 
     // MEDIA ELEMENTS
@@ -425,7 +454,7 @@ export const ELEMENT_REGISTRY = {
         "branding",
         "lightbulb",
         "Represent ideas and discoveries.",
-        ["idea", "eureka", "thinking", "brand"]
+        ["idea", "eureka", "thinking", "brand", "bulb", "discovery"], true, VECTOR_CAPABILITIES
     ),
 
     logo: defineElement(
