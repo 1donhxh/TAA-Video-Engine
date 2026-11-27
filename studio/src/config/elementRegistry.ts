@@ -16,6 +16,8 @@ const BASE: readonly ElementCapability[] = [
     "timing",
 ];
 
+const VECTOR_CAPABILITIES: readonly ElementCapability[] = [...BASE, "resize", "rotation", "fill-color"];
+
 function defineElement(
     id: ElementLibraryId,
     name: string,
@@ -123,7 +125,7 @@ export const ELEMENT_REGISTRY = {
         "basic",
         "arrow-right",
         "Point toward important information.",
-        ["direction", "pointer", "connector"]
+        ["direction", "pointer", "connector"], true, VECTOR_CAPABILITIES
     ),
 
     triangle: defineElement(
@@ -152,7 +154,7 @@ export const ELEMENT_REGISTRY = {
         "technology",
         "smartphone",
         "Customizable smartphone illustration.",
-        ["mobile", "iphone", "android", "screen"]
+        ["mobile", "iphone", "android", "screen"], true, VECTOR_CAPABILITIES
     ),
 
     laptop: defineElement(
@@ -161,7 +163,7 @@ export const ELEMENT_REGISTRY = {
         "technology",
         "laptop",
         "Customizable laptop illustration.",
-        ["computer", "notebook", "pc", "screen"]
+        ["computer", "notebook", "pc", "screen"], true, VECTOR_CAPABILITIES
     ),
 
     monitor: defineElement(

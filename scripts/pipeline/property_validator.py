@@ -26,6 +26,9 @@ VALID_SHAPES = {
     "rectangle",
     "circle",
     "line",
+    "arrow",
+    "phone",
+    "laptop",
 }
 
 VALID_ALIGNMENTS = {

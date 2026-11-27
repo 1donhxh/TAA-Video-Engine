@@ -1,7 +1,7 @@
 # The Animated Answer Video Engine and TAA Studio development audit
 
 **Audit date:** 2026-11-25, Jamaica
-**Current development checkpoint (2026-11-27):** Hosted regression automation passed on `feature/taa-studio` through Windows render commit `9f4148f`. Phase 7.9.2 shipped in `482ca2b`. Phase 8.6.5.1 is next.
+**Current development checkpoint (2026-11-27):** Hosted regression automation passed on `feature/taa-studio` through Windows render commit `9f4148f`. Phase 7.9.2 shipped in `482ca2b`. Phase 8.6.5.1 is underway. The first three vector props passed local browser and MP4 checks.
 
 ## Scope and methodology
 
@@ -141,10 +141,10 @@ The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 
 #### 8.6 Visual Element Library · PARTIALLY IMPLEMENTED · 75%
 
 - **8.6.1 Element model and registry · COMPLETE** for current types.
-  - **8.6.1.1 Categories and keyword metadata · COMPLETE** — 34 cards, six categories, nine available.
+  - **8.6.1.1 Categories and keyword metadata · COMPLETE** — 34 cards, six categories, twelve available after the first vector group.
   - **8.6.1.2 Available/planned states · COMPLETE** — planned cards display Coming Soon and cannot be inserted.
 - **8.6.2 Factory and insertion model · COMPLETE** for available types.
-  - **8.6.2.1 Renderer-backed defaults · COMPLETE** — text, rectangle, circle, line, credit card, counter, bar chart, image and mascot.
+  - **8.6.2.1 Renderer-backed defaults · COMPLETE** — text, rectangle, circle, line, credit card, counter, bar chart, image, mascot, arrow, smartphone and laptop.
   - **8.6.2.2 Identity, position and layer order · COMPLETE** — ID and z-index handling, scene limits and immutable state updates.
 - **8.6.3 Element Library Interface · COMPLETE** for present catalog.
   - **8.6.3.1 Sidebar switcher and catalog cards · COMPLETE** — ElementLibraryPanel and editor layout.
@@ -155,8 +155,8 @@ The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 
   - **8.6.4.1 Selection and layer list · COMPLETE** — user verified Layers in Studio.
   - **8.6.4.2 Rename, duplicate, remove, copy and paste · COMPLETE** — working layer actions and editor-session clipboard.
   - **8.6.4.3 Reorder, lock and hide · COMPLETE** — editor mutation guards and shared render filtering.
-- **8.6.5 Expanded catalog and reusable media · NOT STARTED**
-  - **8.6.5.1 Arrow and technology props · NOT STARTED** — planned cards lack factories and renderers.
+- **8.6.5 Expanded catalog and reusable media · IN PROGRESS**
+  - **8.6.5.1 Arrow and technology props - IN PROGRESS** - arrow, phone and laptop share the shape model and vector path catalog. Other technology props remain planned.
   - **8.6.5.2 SVG, video and reusable project asset bin · NOT STARTED** — direct raster insertion exists.
   - **8.6.5.3 Remaining finance, data and branding props · NOT STARTED** — registry cards only.
 
@@ -438,11 +438,19 @@ Run `python tests/mixed_media_acceptance.py` with Studio running on port 5174 an
 - The owner's PowerShell `git ls-remote` confirmed the live `feature/taa-studio` branch, local HEAD and remote-tracking ref matched `9f4148f220cbc3ffa6fa57e06352927cd4a99d83` at the regression checkpoint.
 - [Studio regression workflow history](https://github.com/1donhxh/TAA-Video-Engine/actions/workflows/studio-regression.yml). Ubuntu run `45960470893` tested `b2f9e0596a09b7e496d2ac9bb44463396b876795`. The Chrome checkpoint is `53b3255388c0c58cfb00ead9809726245a922ce4`. The owner confirmed all three hosted checkpoints passed. Individual numeric run IDs for the Chrome and Windows checkpoints are unverified.
 
+## Phase 8.6.5.1 first vector group
+
+- Last pushed checkpoint before implementation: `43af2cf` on `feature/taa-studio`.
+- Arrow, smartphone and laptop are insertable geometry. Preview and MP4 export share the same SVG paths. No new dependencies.
+- Chrome inserted all three, found all three preview paths, edited the laptop through the inspector and read its position, size, rotation, layer order and start time back from IndexedDB. Canvas handles and timeline drag use the existing shape contracts. Individual pointer gestures were not replayed for each prop.
+- The Windows regression command passed with 139 Python tests, both builds and the focused integrity checks. The Vite bundle-size warning persists. A separate real Studio export passed independent decoding at 360 x 640, 24 fps, 96 frames, with AAC and filled/cutout samples for each silhouette.
+- Remaining catalog: additional geometry, monitors, tablets, controllers, headphones, air conditioners, batteries, routers, smartwatches and televisions. See [Adding a Studio vector element](docs/adding-vector-elements.md) for source paths, a template and PowerShell tests.
+
 ## Recommended implementation order
 
 The original audit sequence is preserved in Git history. Backup/recovery, production profiles, export presets and the regression workflow have since shipped.
 
-1. Begin 8.6.5.1 with directional arrows, smartphones and laptops. Verify insertion through MP4 export on a small representative group before expanding the catalog.
+1. Review the first vector group. Add the next small batch using the [manual vector guide](docs/adding-vector-elements.md). Monitors, tablets and additional geometry are candidates.
 2. Continue broader editing, performance and accessibility checks. Resolve the script/manifest workflow scope before release.
 3. Prepare a 2.0 candidate and verify installation, update and rollback instructions before tagging.
 

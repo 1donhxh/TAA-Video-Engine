@@ -72,7 +72,7 @@ export default function ElementInspector({ element, sceneFrames, compositionWidt
                     {width(200)}
                     {number("Height (px)", element.height ?? (element.shape === "line" ? 5 : element.width ?? 200),
                         1, 4096, (height) => onChange({ height }))}
-                    {element.shape !== "circle" && number("Corner radius (px)", element.borderRadius ?? 0, 0, 999,
+                    {(element.shape === "rectangle" || element.shape === "line") && number("Corner radius (px)", element.borderRadius ?? 0, 0, 999,
                         (borderRadius) => onChange({ borderRadius }))}
                     {color("Fill", element.color ?? BRAND.colors.yellow, (value) => onChange({ color: value }))}
                     {timing(element.duration ?? 20)}

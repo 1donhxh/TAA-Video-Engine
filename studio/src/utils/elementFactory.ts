@@ -1,4 +1,5 @@
 
+import { isVectorShape, vectorShapes } from "@engine/config/vectorShapes";
 import type {
     SceneElement,
     ElementLibraryId,
@@ -131,6 +132,13 @@ export function createElement(
         throw new Error(
             `${definition.name} is not implemented yet.`
         );
+    }
+
+    if (isVectorShape(id)) {
+        const { width, height } = vectorShapes[id];
+        const base = createBaseProperties(options, width);
+        return { ...base, type: "shape", shape: id, height: height * (base.width ?? width) / width,
+            color: "#FBC32E", rotation: 0 };
     }
 
     switch (id) {

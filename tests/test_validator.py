@@ -252,6 +252,16 @@ class TestVideoValidator(unittest.TestCase):
             validate_properties(self.config)
         )
 
+    def test_vector_shape_ids(self):
+        shape = {"id": "prop", "type": "shape", "position": {"x": 50, "y": 50}}
+        self.config["scenes"][0]["elements"] = [shape]
+        for kind in ("arrow", "phone", "laptop", "rectangle"):
+            with self.subTest(kind=kind):
+                shape["shape"] = kind
+                self.assertEqual(validate_properties(self.config), [])
+        shape["shape"] = "unknown"
+        self.assertTrue(validate_properties(self.config))
+
     def test_invalid_animation(self):
         self.config["scenes"][0]["elements"][0][
             "animation"

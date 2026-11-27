@@ -4,7 +4,7 @@ import { createServer } from "vite";
 
 const server = await createServer({
     configFile: "studio/vite.config.ts",
-    server: { host: "127.0.0.1", port: 0 },
+    server: { host: "127.0.0.1", strictPort: false },
 });
 let browser;
 try {
@@ -39,6 +39,37 @@ try {
         (await waitFor(() => button("Open"), "new project card")).click();
         const quality = await waitFor(() => document.querySelector('select[aria-label="Export quality"]'), "export quality");
         const initialQuality = quality.value;
+        (await waitFor(() => button("Elements"), "element library tab")).click();
+        for (const name of ["Arrow", "Smartphone", "Laptop"]) {
+            (await waitFor(() => document.querySelector(`button[aria-label="Add ${name}"]`), name)).click();
+            await waitFor(() => document.querySelector(".element-library-status")?.textContent.includes("Added " + name), name + " insertion");
+        }
+        for (const [label, value] of [["X (%)", 34], ["Width (px)", 200], ["Rotation", 25],
+            ["Layer order", 12], ["Start frame", 2]]) {
+            const field = [...document.querySelectorAll(".number-field")].find((item) =>
+                item.textContent.trim().startsWith(label)).querySelector("input");
+            field.focus();
+            field.select();
+            document.execCommand("insertText", false, String(value));
+            field.blur();
+        }
+        const { saveProjects } = await import("/src/store/projectPersistence.ts");
+        const { openProjectDatabase, loadProjectSnapshot } = await import("/src/store/projectDatabase.ts");
+        await saveProjects();
+        const database = await openProjectDatabase();
+        let props;
+        try {
+            const snapshot = await loadProjectSnapshot(database);
+            props = snapshot.projects[0].config.scenes.flatMap((scene) => scene.elements);
+        } finally {
+            database.close();
+        }
+        for (const id of ["arrow", "phone", "laptop"]) {
+            const prop = props.find((item) => item.shape === id);
+            await waitFor(() => document.querySelector(`[data-scene-element="${prop.id}"] svg path`), id + " preview");
+        }
+        const laptop = props.find((item) => item.shape === "laptop");
+        const savedValues = [laptop.position.x, laptop.width, laptop.transform?.rotation, laptop.zIndex, laptop.start];
         const options = [...quality.options].map((option) => option.value);
         quality.value = "compact";
         quality.dispatchEvent(new Event("change", { bubbles: true }));
@@ -50,13 +81,13 @@ try {
         const profile = dialog.querySelector("input:checked")?.value;
         button("Close", dialog).click();
         await waitFor(() => !document.querySelector("dialog[open]"), "dialog dismissal");
-        return { initialQuality, options, selectedQuality: quality.value, profile, exportEnabled: !!button("Export MP4") };
+        return { initialQuality, options, selectedQuality: quality.value, profile, savedValues, exportEnabled: !!button("Export MP4") };
     });
     assert.deepEqual(result, {
         initialQuality: "balanced", options: ["compact", "balanced", "high"],
-        selectedQuality: "compact", profile: "draft", exportEnabled: true,
+        selectedQuality: "compact", profile: "draft", savedValues: [34, 200, 25, 12, 2], exportEnabled: true,
     });
-    console.log("PASS: created and opened a project, selected export quality and loaded Python profiles.");
+    console.log("PASS: inserted and previewed vector props, persisted inspector edits, selected export quality and loaded Python profiles.");
 } finally {
     try {
         if (browser) await browser.close({ silent: true });

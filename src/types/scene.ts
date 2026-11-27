@@ -1,5 +1,6 @@
 
 import type { BackgroundConfig } from "./engine";
+import type { VectorShapeId } from "../config/vectorShapes";
 import type { MascotProps } from "./mascot";
 import type { CaptionConfig } from "./audio";
 import type {
@@ -71,7 +72,7 @@ export type ImageElement = BaseElement & {
 
 export type ShapeElement = BaseElement & {
   type: "shape";
-  shape: "rectangle" | "circle" | "line";
+  shape: "rectangle" | "circle" | "line" | VectorShapeId;
   height?: number;
   color?: string;
   borderRadius?: number;

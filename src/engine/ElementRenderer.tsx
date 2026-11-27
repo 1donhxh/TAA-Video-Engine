@@ -6,6 +6,7 @@ import {
 } from "remotion";
 
 import { BRAND } from "../config/brand";
+import { isVectorShape, vectorShapes } from "../config/vectorShapes";
 import { fadeIn } from "../animations/fadeIn";
 
 import { AnimatedText } from "../components/AnimatedText";
@@ -95,6 +96,16 @@ export const ElementRenderer: React.FC<
         );
 
       case "shape":
+        if (isVectorShape(element.shape)) {
+          const vector = vectorShapes[element.shape];
+          return <svg aria-hidden="true" viewBox={`0 0 ${vector.width} ${vector.height}`}
+            width={element.width ?? vector.width} height={element.height ?? vector.height}
+            preserveAspectRatio="none" style={{ display: "block",
+              opacity: fadeIn(frame, start, element.duration ?? 20),
+              transform: `rotate(${element.rotation ?? 0}deg)` }}>
+            <path d={vector.path} fillRule="evenodd" fill={element.color ?? BRAND.colors.yellow} />
+          </svg>;
+        }
         return (
           <div
             style={{
