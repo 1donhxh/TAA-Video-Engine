@@ -255,7 +255,7 @@ class TestVideoValidator(unittest.TestCase):
     def test_vector_shape_ids(self):
         shape = {"id": "prop", "type": "shape", "position": {"x": 50, "y": 50}}
         self.config["scenes"][0]["elements"] = [shape]
-        for kind in ("arrow", "phone", "laptop", "rectangle"):
+        for kind in ("arrow", "phone", "laptop", "triangle", "star", "monitor", "tablet", "rectangle", "circle", "line"):
             with self.subTest(kind=kind):
                 shape["shape"] = kind
                 self.assertEqual(validate_properties(self.config), [])

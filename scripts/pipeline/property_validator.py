@@ -29,6 +29,10 @@ VALID_SHAPES = {
     "arrow",
     "phone",
     "laptop",
+    "triangle",
+    "star",
+    "monitor",
+    "tablet",
 }
 
 VALID_ALIGNMENTS = {

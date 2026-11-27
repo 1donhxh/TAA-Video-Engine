@@ -525,3 +525,40 @@ Four of these files were already untracked when today's session began: studio/sr
 | .agents | 257 |
 | .claude | 257 |
 | Entire checkout | 660 |
+
+## Phase 8.6.5.1 — Second Vector Group
+
+**Date:** November 27, 2026
+**Status:** IMPLEMENTED AND VERIFIED
+**Previous checkpoint:** `a97970d`
+
+### Implementation
+
+- Added triangle, star, monitor and tablet vector elements.
+- Enabled all four elements in the Studio element registry.
+- Extended Python shape validation.
+- Expanded browser smoke testing to cover all seven vector props.
+- Expanded mixed-media acceptance testing with filled and transparent pixel checks.
+- Increased available element library entries from 12 to 16 out of 34 (47.1%).
+
+### Verification
+
+- Studio TypeScript checks passed.
+- Browser insertion, SVG preview and project persistence passed.
+- All 139 Python tests passed in 7.518 seconds.
+- MP4 integrity and export lifecycle tests passed.
+- Actual MP4 export verified: H.264, 360 × 640, 24 FPS, 96 frames, AAC audio and 4.000-second duration.
+- All seven vector silhouette checks passed.
+- Existing caption, narration, music ducking, audio fade and sound effect checks passed.
+
+### Remaining limitations
+
+- Individual pointer-based drag, resize and rotation gestures have not been independently replayed for every new vector.
+- Local Windows rendering continues to use the system FFmpeg compatibility override.
+- Existing Node module-type and Git line-ending warnings are non-blocking.
+
+### Next checkpoint
+
+Implement the third vector group: controller, headphones and smartwatch.
+
+Phase 8.6.5.1 remains IN PROGRESS until the remaining technology props are implemented and verified.

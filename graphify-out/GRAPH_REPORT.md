@@ -1,7 +1,7 @@
 # Graph Report - The Animated Answer Video Engine  (2026-11-27)
 
 ## Corpus Check
-- 392 files · ~172,691 words
+- 392 files · ~173,129 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 21 file(s) not represented in the graph (top: .css 13, .geojson 4, (none) 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `43af2cf5`
+- Built from commit: `a97970de`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -521,16 +521,16 @@ Nodes (3): Getting audio duration with Mediabunny, Getting video dimensions with
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react` connect `react` to `src/types/scene.ts`, `playbackSelectors.ts`, `ElementInspector.tsx`, `useStudioExport.ts`, `remotion`, `main.tsx`, `dependencies`, `EditorPage.tsx`, `element.ts`, `TimelinePanel.tsx`, `DynamicVideo.tsx`, `package.json`, `Remotion Reference: remotion-best-practices/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: remotion-best-practices/remotion-markup/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: skills/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: skills/remotion-markup/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`?**
-  _High betweenness centrality (0.047) - this node is a cross-community bridge._
+  _High betweenness centrality (0.044) - this node is a cross-community bridge._
 - **What connects `Map element data sources`, `Moving Map Render Stability`, `Using Three.js and React Three Fiber in Remotion` to the rest of the system?**
   _95 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `src/types/scene.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.10826210826210826 - nodes in this community are weakly interconnected._
 - **Why does `remotion` connect `remotion` to `playbackSelectors.ts`, `dependencies`, `DynamicVideo.tsx`, `package.json`, `Remotion Reference: remotion-best-practices/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: remotion-best-practices/remotion-markup/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: skills/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: skills/remotion-markup/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`?**
-  _High betweenness centrality (0.015) - this node is a cross-community bridge._
+  _High betweenness centrality (0.011) - this node is a cross-community bridge._
 - **Should `playbackSelectors.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.06815968841285297 - nodes in this community are weakly interconnected._
 - **Why does `TestProductionPipeline` connect `TestProductionPipeline` to `json`?**
-  _High betweenness centrality (0.011) - this node is a cross-community bridge._
+  _High betweenness centrality (0.010) - this node is a cross-community bridge._
 - **Should `react` be split into smaller, more focused modules?**
   _Cohesion score 0.06198019801980198 - nodes in this community are weakly interconnected._

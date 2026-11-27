@@ -134,7 +134,7 @@ export const ELEMENT_REGISTRY = {
         "basic",
         "triangle",
         "Add a triangular shape.",
-        ["polygon", "shape", "warning"]
+        ["polygon", "shape", "warning"], true, VECTOR_CAPABILITIES
     ),
 
     star: defineElement(
@@ -143,7 +143,7 @@ export const ELEMENT_REGISTRY = {
         "basic",
         "star",
         "Highlight important information.",
-        ["rating", "favorite", "highlight"]
+        ["rating", "favorite", "highlight"], true, VECTOR_CAPABILITIES
     ),
 
     // TECHNOLOGY ELEMENTS
@@ -172,7 +172,7 @@ export const ELEMENT_REGISTRY = {
         "technology",
         "monitor",
         "Desktop computer display.",
-        ["desktop", "display", "screen", "pc"]
+        ["desktop", "display", "screen", "pc"], true, VECTOR_CAPABILITIES
     ),
 
     tablet: defineElement(
@@ -181,7 +181,7 @@ export const ELEMENT_REGISTRY = {
         "technology",
         "tablet",
         "Touchscreen tablet illustration.",
-        ["ipad", "touchscreen", "display"]
+        ["ipad", "touchscreen", "display"], true, VECTOR_CAPABILITIES
     ),
 
     controller: defineElement(
