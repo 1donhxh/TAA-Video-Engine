@@ -431,7 +431,9 @@ Run `python tests/mixed_media_acceptance.py` with Studio running on port 5174 an
 - Added the Studio regression GitHub Actions workflow for pull requests and pushes to `main` and `feature/taa-studio`. It runs the same regression command on Ubuntu 24.04 with Node.js 24, Python 3.14, FFmpeg and FFprobe. The workflow also checks the pull request diff for whitespace errors. Local YAML parsing and wiring checks passed.
 - The first hosted Ubuntu regression run passed on `feature/taa-studio` at `b2f9e05`. [Studio regression run #1](https://github.com/1donhxh/TAA-Video-Engine/actions/runs/45960470893)
 - The new `studio:smoke` command passed locally on Windows. It created and opened a project from the dashboard, verified the Balanced default and the three quality options, selected Compact, loaded the live Python catalog, selected Draft, and checked that the export buttons were enabled.
-- CI now runs the browser smoke test after the regression command. Next checkpoint: verify the browser step on the first hosted run containing this change, then automate Windows render acceptance.
+- The owner confirmed the hosted Chrome smoke test passed for `53b3255`.
+- Added a downstream Windows render job and the repeatable `studio:render:acceptance` command. Local Windows acceptance passed using the existing compatible media tools. Diagnostics covered cancellation, retry, silent output, corrupt-output rejection, downloads and cleanup. Independent decoding confirmed 96 H.264 frames at 360 × 640 and 24 fps, AAC audio, caption timing and music ducking.
+- Next checkpoint: verify the first hosted Windows render run with the bundled Remotion tools. The local compatibility override remains necessary on the owner's machine.
 
 ## Recommended implementation order
 

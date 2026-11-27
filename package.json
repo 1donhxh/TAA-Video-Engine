@@ -38,6 +38,7 @@
     "studio:preview": "vite preview --config studio/vite.config.ts",
     "studio:check": "tsc --project studio/tsconfig.json --noEmit",
     "studio:smoke": "node tests/studio_browser_smoke.mjs",
+    "studio:render:acceptance": "python tests/mixed_media_acceptance.py --generate-only && node tests/studio_export_lifecycle.mjs --diagnostics && python tests/mixed_media_acceptance.py --verify-video out/mixed-media-acceptance/lifecycle-retry.mp4",
     "studio:regression": "npm run lint && npm run studio:check && npm run studio:build && npm run build && python -m unittest discover -v && node --experimental-strip-types tests/studio_export_integrity.mjs && git diff --check"
   },
   "allowScripts": {

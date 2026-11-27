@@ -43,3 +43,27 @@ jobs:
           export TAA_SMOKE_BROWSER="$(command -v google-chrome)"
           test -x "$TAA_SMOKE_BROWSER"
           npm run studio:smoke
+
+  windows-render:
+    needs: regression
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - run: npm ci
+      - name: Install system FFmpeg for the mixed-media fixture
+        run: choco install ffmpeg-full --yes --no-progress
+      - name: Run Windows render acceptance
+        shell: pwsh
+        run: |
+          $env:TAA_REMOTION_BINARIES_DIR = (Resolve-Path node_modules/@remotion/compositor-win32-x64-msvc).Path
+          npm.cmd run studio:render:acceptance

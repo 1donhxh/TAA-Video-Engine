@@ -884,6 +884,15 @@ GitHub Actions runs **Studio regression** on pull requests and pushes to `main` 
 
 Run `npm.cmd run studio:smoke` to check the export controls in a fresh headless browser. The test starts its own local Studio server, creates a project through the dashboard, changes the export quality and selects a live Python profile. It needs Python on PATH. It uses Remotion's browser by default. Set `TAA_SMOKE_BROWSER` to a Chrome executable to use an existing installation, as CI does.
 
+On Windows x64, `npm.cmd run studio:render:acceptance` generates the four-second mixed-media fixture, exercises export diagnostics, and decodes the downloaded retry MP4 to check its frames, captions and audio. Install FFmpeg with the `flite` filter and FFprobe on PATH. Set `TAA_REMOTION_BINARIES_DIR` to your compatible media-tool directory or, for the bundled tools, use:
+
+```powershell
+$env:TAA_REMOTION_BINARIES_DIR = (Resolve-Path node_modules/@remotion/compositor-win32-x64-msvc).Path
+npm.cmd run studio:render:acceptance
+```
+
+The Windows CI job uses the bundled renderer tools and runs after the Ubuntu checks pass.
+
 ## Version History
 
 ### Version 1.0.0
