@@ -33,6 +33,9 @@ VALID_SHAPES = {
     "star",
     "monitor",
     "tablet",
+    "controller",
+    "headphones",
+    "smartwatch",
 }
 
 VALID_ALIGNMENTS = {

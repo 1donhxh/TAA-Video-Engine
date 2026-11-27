@@ -1,6 +1,6 @@
 
- // Coordinates use the default pixel dimensions.
- // Even-odd subpaths cut out screens and other details.
+// Coordinates use the default pixel dimensions.
+// Even-odd subpaths cut out screens and other details.
 
 export const vectorShapes = {
   arrow: {
@@ -43,6 +43,24 @@ export const vectorShapes = {
     width: 144,
     height: 192,
     path: "M16 0 H128 Q144 0 144 16 V176 Q144 192 128 192 H16 Q0 192 0 176 V16 Q0 0 16 0 Z M10 14 H134 V174 H10 Z M60 181 H84 V185 H60 Z",
+  },
+
+  controller: {
+    width: 240,
+    height: 144,
+    path: "M65 8 H175 Q207 8 220 44 L237 106 Q246 144 215 144 Q199 144 169 110 H71 Q41 144 25 144 Q-6 144 3 106 L20 44 Q33 8 65 8 Z M54 32 H70 V51 H89 V67 H70 V86 H54 V67 H35 V51 H54 Z M178 27 A9 9 0 1 0 178 45 A9 9 0 1 0 178 27 Z M200 49 A9 9 0 1 0 200 67 A9 9 0 1 0 200 49 Z M156 49 A9 9 0 1 0 156 67 A9 9 0 1 0 156 49 Z M178 71 A9 9 0 1 0 178 89 A9 9 0 1 0 178 71 Z",
+  },
+
+  headphones: {
+    width: 180,
+    height: 180,
+    path: "M8 106 V82 A82 82 0 0 1 172 82 V106 Q180 110 180 122 V158 Q180 180 158 180 H143 Q130 180 130 166 V116 Q130 102 143 102 H154 V82 A64 64 0 0 0 26 82 V102 H37 Q50 102 50 116 V166 Q50 180 37 180 H22 Q0 180 0 158 V122 Q0 110 8 106 Z",
+  },
+
+  smartwatch: {
+    width: 120,
+    height: 200,
+    path: "M42 0 H78 Q90 0 90 12 V43 H96 Q112 43 112 59 V83 H120 V104 H112 V141 Q112 157 96 157 H90 V188 Q90 200 78 200 H42 Q30 200 30 188 V157 H24 Q8 157 8 141 V59 Q8 43 24 43 H30 V12 Q30 0 42 0 Z M30 56 H90 Q100 56 100 66 V134 Q100 144 90 144 H30 Q20 144 20 134 V66 Q20 56 30 56 Z M51 174 H69 V182 H51 Z",
   },
 } as const;
 

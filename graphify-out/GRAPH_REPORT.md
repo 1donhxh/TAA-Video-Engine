@@ -1,9 +1,9 @@
 # Graph Report - The Animated Answer Video Engine  (2026-11-27)
 
 ## Corpus Check
-- 392 files · ~173,129 words
+- 392 files · ~173,712 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 21 file(s) not represented in the graph (top: .css 13, .geojson 4, (none) 3)
+- Unclassified: 22 file(s) not represented in the graph (top: .css 13, .geojson 4, (none) 3)
 
 ## Summary
 - 1719 nodes · 3526 edges · 161 communities (81 shown, 80 thin omitted)
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a97970de`
+- Built from commit: `e1784341`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

@@ -190,7 +190,7 @@ export const ELEMENT_REGISTRY = {
         "technology",
         "gamepad-2",
         "Gaming controller illustration.",
-        ["gaming", "console", "playstation", "xbox"]
+        ["gaming", "console", "playstation", "xbox"], true, VECTOR_CAPABILITIES
     ),
 
     "air-conditioner": defineElement(
@@ -226,7 +226,7 @@ export const ELEMENT_REGISTRY = {
         "technology",
         "headphones",
         "Headphone illustration.",
-        ["audio", "music", "sound", "headset"]
+        ["audio", "music", "sound", "headset"], true, VECTOR_CAPABILITIES
     ),
 
     smartwatch: defineElement(
@@ -235,7 +235,7 @@ export const ELEMENT_REGISTRY = {
         "technology",
         "watch",
         "Wearable smartwatch illustration.",
-        ["watch", "wearable", "fitness"]
+        ["watch", "wearable", "fitness"], true, VECTOR_CAPABILITIES
     ),
 
     television: defineElement(

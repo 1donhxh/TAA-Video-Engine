@@ -40,7 +40,7 @@ try {
         const quality = await waitFor(() => document.querySelector('select[aria-label="Export quality"]'), "export quality");
         const initialQuality = quality.value;
         (await waitFor(() => button("Elements"), "element library tab")).click();
-        for (const name of ["Arrow", "Smartphone", "Triangle", "Star", "Monitor", "Tablet", "Laptop"]) {
+        for (const name of ["Arrow", "Smartphone", "Triangle", "Star", "Monitor", "Tablet", "Game Controller", "Headphones", "Smartwatch", "Laptop"]) {
             (await waitFor(() => document.querySelector(`button[aria-label="Add ${name}"]`), name)).click();
             await waitFor(() => document.querySelector(".element-library-status")?.textContent.includes("Added " + name), name + " insertion");
         }
@@ -64,7 +64,7 @@ try {
         } finally {
             database.close();
         }
-        for (const id of ["arrow", "phone", "triangle", "star", "monitor", "tablet", "laptop"]) {
+        for (const id of ["arrow", "phone", "triangle", "star", "monitor", "tablet", "controller", "headphones", "smartwatch", "laptop"]) {
             const prop = props.find((item) => item.shape === id);
             await waitFor(() => document.querySelector(`[data-scene-element="${prop.id}"] svg path`), id + " preview");
         }

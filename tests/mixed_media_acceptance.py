@@ -114,7 +114,10 @@ def make_project(folder):
                              layer("vector-triangle", "shape", 22.222222, 8.59375, shape="triangle", width=80, height=70, color="#FFD400", duration=4),
                              layer("vector-star", "shape", 77.777778, 8.59375, shape="star", width=80, height=80, color="#FFD400", duration=4),
                              layer("vector-monitor", "shape", 25, 25, shape="monitor", width=120, height=90, color="#FFD400", duration=4),
-                             layer("vector-tablet", "shape", 77.777778, 23.4375, shape="tablet", width=72, height=96, color="#FFD400", duration=4)],
+                             layer("vector-tablet", "shape", 77.777778, 23.4375, shape="tablet", width=72, height=96, color="#FFD400", duration=4),
+                             layer("vector-controller", "shape", 20, 85, shape="controller", width=100, height=60, color="#FFD400", duration=4),
+                             layer("vector-headphones", "shape", 50, 85, shape="headphones", width=80, height=80, color="#FFD400", duration=4),
+                             layer("vector-smartwatch", "shape", 82, 85, shape="smartwatch", width=60, height=100, color="#FFD400", duration=4)],
                 "soundEffects": [{"id": "fixture-ding", "src": "audio/sfx/ding.wav", "start": 12, "volume": .55}],
             },
         ],
@@ -171,7 +174,10 @@ def verify(video):
                                 ("triangle", (80, 65), (46, 28)),
                                 ("star", (280, 55), (244, 23)),
                                 ("monitor", (90, 202), (90, 145)),
-                                ("tablet", (246, 150), (280, 150))]:
+                                ("tablet", (246, 150), (280, 150)),
+                                ("controller", (72, 538), (48, 538)),
+                                ("headphones", (180, 508), (180, 544)),
+                                ("smartwatch", (295, 510), (295, 544))]:
         require(near(75, *filled, (255, 212, 0)) and near(75, *clear, (32, 76, 69)),
                 f"Incorrect {name} silhouette.")
     require(any(min(pixel(24, x, y)) > 210 for y in range(385, 435) for x in range(140, 211)),
