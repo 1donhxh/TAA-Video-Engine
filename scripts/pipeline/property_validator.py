@@ -36,6 +36,10 @@ VALID_SHAPES = {
     "controller",
     "headphones",
     "smartwatch",
+    "air-conditioner",
+    "battery",
+    "router",
+    "television",
 }
 
 VALID_ALIGNMENTS = {

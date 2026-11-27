@@ -1,4 +1,5 @@
 
+ // Shared vector shape definitions.
 // Coordinates use the default pixel dimensions.
 // Even-odd subpaths cut out screens and other details.
 
@@ -61,6 +62,30 @@ export const vectorShapes = {
     width: 120,
     height: 200,
     path: "M42 0 H78 Q90 0 90 12 V43 H96 Q112 43 112 59 V83 H120 V104 H112 V141 Q112 157 96 157 H90 V188 Q90 200 78 200 H42 Q30 200 30 188 V157 H24 Q8 157 8 141 V59 Q8 43 24 43 H30 V12 Q30 0 42 0 Z M30 56 H90 Q100 56 100 66 V134 Q100 144 90 144 H30 Q20 144 20 134 V66 Q20 56 30 56 Z M51 174 H69 V182 H51 Z",
+  },
+
+  "air-conditioner": {
+    width: 240,
+    height: 100,
+    path: "M12 0 H228 Q240 0 240 12 V88 Q240 100 228 100 H12 Q0 100 0 88 V12 Q0 0 12 0 Z M14 66 H226 V84 H14 Z M184 20 H220 V32 H184 Z",
+  },
+
+  battery: {
+    width: 240,
+    height: 120,
+    path: "M12 0 H208 Q220 0 220 12 V36 H240 V84 H220 V108 Q220 120 208 120 H12 Q0 120 0 108 V12 Q0 0 12 0 Z M12 12 H208 V108 H12 Z M24 24 H132 V96 H24 Z",
+  },
+
+  router: {
+    width: 240,
+    height: 160,
+    path: "M20 12 H32 V104 H20 Z M208 12 H220 V104 H208 Z M12 104 H228 Q240 104 240 116 V148 Q240 160 228 160 H12 Q0 160 0 148 V116 Q0 104 12 104 Z M20 124 H34 V138 H20 Z M46 124 H60 V138 H46 Z M72 124 H86 V138 H72 Z M68 34 Q120 -10 172 34 L162 44 Q120 8 78 44 Z M88 54 Q120 26 152 54 L142 64 Q120 44 98 64 Z M110 76 A10 10 0 1 0 130 76 A10 10 0 1 0 110 76 Z",
+  },
+
+  television: {
+    width: 240,
+    height: 160,
+    path: "M10 0 H230 Q240 0 240 10 V130 Q240 140 230 140 H10 Q0 140 0 130 V10 Q0 0 10 0 Z M10 10 H230 V130 H10 Z M44 140 H62 L44 160 H26 Z M178 140 H196 L214 160 H196 Z",
   },
 } as const;
 

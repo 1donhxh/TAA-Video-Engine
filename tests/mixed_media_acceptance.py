@@ -108,16 +108,20 @@ def make_project(folder):
                 "background": {"type": "solid", "color": "#204C45"},
                 "elements": [layer("second-shape", "shape", 50, 45, shape="circle", width=120,
                                    height=120, color="#FFD400", duration=8),
-                             layer("vector-arrow", "shape", 20, 65, shape="arrow", width=80, height=40, color="#FFD400", duration=4),
-                             layer("vector-phone", "shape", 50, 65, shape="phone", width=64, height=100, color="#FFD400", duration=4),
-                             layer("vector-laptop", "shape", 80, 65, shape="laptop", width=100, height=60, color="#FFD400", duration=4),
-                             layer("vector-triangle", "shape", 22.222222, 8.59375, shape="triangle", width=80, height=70, color="#FFD400", duration=4),
-                             layer("vector-star", "shape", 77.777778, 8.59375, shape="star", width=80, height=80, color="#FFD400", duration=4),
-                             layer("vector-monitor", "shape", 25, 25, shape="monitor", width=120, height=90, color="#FFD400", duration=4),
-                             layer("vector-tablet", "shape", 77.777778, 23.4375, shape="tablet", width=72, height=96, color="#FFD400", duration=4),
-                             layer("vector-controller", "shape", 20, 85, shape="controller", width=100, height=60, color="#FFD400", duration=4),
-                             layer("vector-headphones", "shape", 50, 85, shape="headphones", width=80, height=80, color="#FFD400", duration=4),
-                             layer("vector-smartwatch", "shape", 82, 85, shape="smartwatch", width=60, height=100, color="#FFD400", duration=4)],
+                             layer("vector-arrow", "shape", 20, 65, shape="arrow", width=80, height=40, color="#FFD400", duration=4, end=18),
+                             layer("vector-phone", "shape", 50, 65, shape="phone", width=64, height=100, color="#FFD400", duration=4, end=18),
+                             layer("vector-laptop", "shape", 80, 65, shape="laptop", width=100, height=60, color="#FFD400", duration=4, end=18),
+                             layer("vector-triangle", "shape", 22.222222, 8.59375, shape="triangle", width=80, height=70, color="#FFD400", duration=4, end=18),
+                             layer("vector-star", "shape", 77.777778, 8.59375, shape="star", width=80, height=80, color="#FFD400", duration=4, end=18),
+                             layer("vector-monitor", "shape", 25, 25, shape="monitor", width=120, height=90, color="#FFD400", duration=4, end=18),
+                             layer("vector-tablet", "shape", 77.777778, 23.4375, shape="tablet", width=72, height=96, color="#FFD400", duration=4, end=18),
+                             layer("vector-controller", "shape", 20, 85, shape="controller", width=100, height=60, color="#FFD400", duration=4, end=18),
+                             layer("vector-headphones", "shape", 50, 85, shape="headphones", width=80, height=80, color="#FFD400", duration=4, end=18),
+                             layer("vector-smartwatch", "shape", 82, 85, shape="smartwatch", width=60, height=100, color="#FFD400", duration=4, end=18),
+                             layer("vector-air-conditioner", "shape", 25, 15, shape="air-conditioner", width=140, height=60, color="#FFD400", start=18, duration=4),
+                             layer("vector-battery", "shape", 75, 15, shape="battery", width=140, height=70, color="#FFD400", start=18, duration=4),
+                             layer("vector-router", "shape", 25, 75, shape="router", width=140, height=100, color="#FFD400", start=18, duration=4),
+                             layer("vector-television", "shape", 75, 75, shape="television", width=140, height=100, color="#FFD400", start=18, duration=4)],
                 "soundEffects": [{"id": "fixture-ding", "src": "audio/sfx/ding.wav", "start": 12, "volume": .55}],
             },
         ],
@@ -143,7 +147,7 @@ def verify(video):
     require(abs(float(probe["format"]["duration"]) - 4) < .05, "Incorrect container duration.")
     command("ffmpeg", "-v", "error", "-xerror", "-i", str(video), "-f", "null", "-")
 
-    frames = (2, 4, 5, 8, 15, 24, 28, 50, 59, 60, 75)
+    frames = (2, 4, 5, 8, 15, 24, 28, 50, 59, 60, 75, 90)
     select = "+".join(f"eq(n\\,{frame})" for frame in frames)
     raw = command("ffmpeg", "-v", "error", "-i", str(video), "-an", "-vf", f"select={select}",
                   "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-")
@@ -180,6 +184,24 @@ def verify(video):
                                 ("smartwatch", (295, 510), (295, 544))]:
         require(near(75, *filled, (255, 212, 0)) and near(75, *clear, (32, 76, 69)),
                 f"Incorrect {name} silhouette.")
+    # Verify the second vector group after its entrance animation.
+    for name, filled, clear in [
+        ("air-conditioner", (90, 96), (90, 111)),
+        ("battery", (240, 96), (295, 96)),
+        ("router", (90, 519), (120, 480)),
+        ("television", (270, 433), (270, 470)),
+    ]:
+        require(near(90, *filled, (255, 212, 0))
+                and near(90, *clear, (32, 76, 69)),
+                f"Incorrect {name} silhouette.")
+
+    # Confirm that the first group is no longer visible.
+    require(near(90, 45, 416, (32, 76, 69)),
+            "First vector group did not end.")
+
+    require(near(90, 180, 288, (255, 212, 0)),
+            "Persistent second scene shape missing.")
+
     require(any(min(pixel(24, x, y)) > 210 for y in range(385, 435) for x in range(140, 211)),
             "Mascot eye highlights missing.")
     title = (0, 32, WIDTH, 145)

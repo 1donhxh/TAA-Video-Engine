@@ -199,7 +199,7 @@ export const ELEMENT_REGISTRY = {
         "technology",
         "air-vent",
         "Air conditioning unit illustration.",
-        ["ac", "cooling", "air", "appliance"]
+        ["ac", "cooling", "air", "appliance"], true, VECTOR_CAPABILITIES
     ),
 
     battery: defineElement(
@@ -208,7 +208,7 @@ export const ELEMENT_REGISTRY = {
         "technology",
         "battery-charging",
         "Battery and charging illustration.",
-        ["power", "energy", "charge", "health"]
+        ["power", "energy", "charge", "health"], true, VECTOR_CAPABILITIES
     ),
 
     router: defineElement(
@@ -217,7 +217,7 @@ export const ELEMENT_REGISTRY = {
         "technology",
         "router",
         "Wireless networking device.",
-        ["wifi", "internet", "network", "modem"]
+        ["wifi", "internet", "network", "modem"], true, VECTOR_CAPABILITIES
     ),
 
     headphones: defineElement(
@@ -244,7 +244,7 @@ export const ELEMENT_REGISTRY = {
         "technology",
         "tv",
         "Television display illustration.",
-        ["tv", "screen", "display"]
+        ["tv", "screen", "display"], true, VECTOR_CAPABILITIES
     ),
 
     // FINANCE ELEMENTS
