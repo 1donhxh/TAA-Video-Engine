@@ -429,7 +429,9 @@ Run `python tests/mixed_media_acceptance.py` with Studio running on port 5174 an
 - The full command passed on Windows with 138 Python tests. The integrity checks accepted the valid fixture and rejected a dimension mismatch and truncated MP4. The mismatch assertion now matches Studio's multiplication sign. Vite still reports its bundle-size warning.
 - The focused MP4 integrity test now generates and removes a temporary 96-frame H.264/AAC fixture. It uses FFmpeg and FFprobe from PATH by default and still supports the explicit media-tool directory or a caller-supplied MP4.
 - Added the Studio regression GitHub Actions workflow for pull requests and pushes to `main` and `feature/taa-studio`. It runs the same regression command on Ubuntu 24.04 with Node.js 24, Python 3.14, FFmpeg and FFprobe. The workflow also checks the pull request diff for whitespace errors. Local YAML parsing and wiring checks passed.
-- Next checkpoint: review the first hosted run after the workflow is pushed. Live browser and Windows render acceptance remain separate milestones.
+- The first hosted Ubuntu regression run passed on `feature/taa-studio` at `b2f9e05`. [Studio regression run #1](https://github.com/1donhxh/TAA-Video-Engine/actions/runs/45960470893)
+- The new `studio:smoke` command passed locally on Windows. It created and opened a project from the dashboard, verified the Balanced default and the three quality options, selected Compact, loaded the live Python catalog, selected Draft, and checked that the export buttons were enabled.
+- CI now runs the browser smoke test after the regression command. Next checkpoint: verify the browser step on the first hosted run containing this change, then automate Windows render acceptance.
 
 ## Recommended implementation order
 

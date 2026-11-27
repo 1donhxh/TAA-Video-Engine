@@ -38,3 +38,8 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: git diff --check "$PR_BASE_SHA...$PR_HEAD_SHA"
       - run: npm run studio:regression
+      - name: Check Studio export controls in Chrome
+        run: |
+          export TAA_SMOKE_BROWSER="$(command -v google-chrome)"
+          test -x "$TAA_SMOKE_BROWSER"
+          npm run studio:smoke

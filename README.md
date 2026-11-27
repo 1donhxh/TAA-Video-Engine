@@ -882,6 +882,8 @@ The command stops on the first failure. It runs lint, Studio type checking, both
 
 GitHub Actions runs **Studio regression** on pull requests and pushes to `main` and `feature/taa-studio`. The Ubuntu runner installs FFmpeg and FFprobe and runs the same regression command.
 
+Run `npm.cmd run studio:smoke` to check the export controls in a fresh headless browser. The test starts its own local Studio server, creates a project through the dashboard, changes the export quality and selects a live Python profile. It needs Python on PATH. It uses Remotion's browser by default. Set `TAA_SMOKE_BROWSER` to a Chrome executable to use an existing installation, as CI does.
+
 ## Version History
 
 ### Version 1.0.0
