@@ -1,7 +1,7 @@
 # The Animated Answer Video Engine and TAA Studio development audit
 
 **Audit date:** 2026-11-25, Jamaica
-**Current development checkpoint:** **7.9.2 - Python production profiles and quality reports in Studio**, live acceptance complete. Changes are uncommitted on feature/taa-studio, based on the pushed diagnostics checkpoint 7e9f465ab435629bcc3bfbdbdd57588e5607cd5d.
+**Current development checkpoint (2026-11-27):** Hosted regression automation passed on `feature/taa-studio` through Windows render commit `9f4148f`. Phase 7.9.2 shipped in `482ca2b`. Phase 8.6.5.1 is next.
 
 ## Scope and methodology
 
@@ -19,8 +19,8 @@ The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 
 | 4 Video Templates | COMPLETE | 100% | Three original compositions registered |
 | 5 Dynamic Video Engine | PARTIALLY IMPLEMENTED | 95% | Working rendering, with divergent Studio and CLI contracts |
 | 6 Audio and Synchronization | PARTIALLY IMPLEMENTED | 85% | Online narration and mixing exist, offline narration is a stub |
-| 7 Production Automation | PARTIALLY IMPLEMENTED | 96% | Studio backup handoff verified. Python production profiles and reports still need Studio controls. |
-| 8 Visual Video Editor | IN PROGRESS | 83% | Local mixed-media export, portable backup, conflict recovery and export job controls verified. Presets and production reports remain open. |
+| 7 Production Automation | COMPLETE for documented local scope | 100% of local scope | Studio backup handoff, Python profiles and quality reports verified. Hosted publication is deferred. |
+| 8 Visual Video Editor | IN PROGRESS | Prior audit estimated 83% | Export controls and hosted regression are verified. Expanded visuals, wider interaction coverage and release checks remain. |
 
 ## Hierarchical roadmap
 
@@ -89,7 +89,7 @@ The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 
 - **7.6 Automated quality control · COMPLETE** for existing checks — FFprobe, FFmpeg integrity and quality standards.
 - **7.7 Resolution-independent export profiles · COMPLETE** — draft, production and premium with tests.
 - **7.8 Single-command production · COMPLETE** for legacy inputs — produce_video.py orchestrates validation, narration, render and quality checks. Tagged v1.0.0.
-- **7.9 Studio production interoperability · PARTIALLY IMPLEMENTED**
+- **7.9 Studio production interoperability - COMPLETE for local scope**
   - **7.9.1 Studio and Python media interoperability · COMPLETE** - Studio backup validated and rendered through Python production. Media, effects and timing were verified with FFmpeg and FFprobe.
   - **7.9.2 Surface Python profiles and quality reports in Studio - COMPLETE** - Profile submission, quality checks, report retention and local Windows acceptance passed.
   - **7.9.3 Hosted job queue and publication · DEFERRED** — local delivery is the current scope.
@@ -218,32 +218,32 @@ The README and Git history establish the phase names, 7.3–7.8, 8.4.1–8.4.10 
 - **8.12.2 Portable backup and conflict recovery · COMPLETE** - versioned project backups, restore as separate copies on conflict, and IndexedDB recovery for stale tabs.
 - **8.12.3 Cross-device sync · DEFERRED** — no hosted storage service.
 
-#### 8.13 Production and Export · IN PROGRESS · 75%
+#### 8.13 Production and Export - COMPLETE for documented local export scope (previous audit estimate 75%)
 
 - **8.13.1 Local renderer integration · COMPLETE**
   - **8.13.1.1 Local validated POST endpoint · COMPLETE** — studioExport.ts and Vite connection.
   - **8.13.1.2 H.264 request and exact scene timing · COMPLETE** — Remotion CLI, concurrency one and preserveSceneTiming.
-- **8.13.2 Download acceptance · PARTIALLY IMPLEMENTED**
+- **8.13.2 Download acceptance - COMPLETE for documented fixtures**
   - **8.13.2.1 Export button, pending label and error handling · COMPLETE** — user can render and download.
   - **8.13.2.2 Browser download and FFprobe · COMPLETE** — silent 10-second H.264 MP4, 720 × 1280, 30 FPS.
   - **8.13.2.3 Mixed-media preview/export parity - COMPLETE** for the reproduced 96-frame fixture. Preview timing and geometry and the actual H.264/AAC output passed the targeted checks below.
-- **8.13.3 Production options and job control · PARTIALLY IMPLEMENTED**
+- **8.13.3 Production options and job control - COMPLETE for documented controls**
   - **8.13.3.1 Use project dimensions and FPS · COMPLETE** — active config passed through.
   - **8.13.3.2 Export quality presets · COMPLETE** - Studio presets passed live render and regression validation. Alternate output shapes remain separate.
   - **8.13.3.3 Numeric progress, cancellation and retry · COMPLETE** - Studio exposes export job stages and actual Remotion frame counts, with cancellation, original-snapshot retry and media-tool preflight.
   - **8.13.3.4 Export diagnostics, integrity and quality reports - COMPLETE** - Studio verifies the rendered MP4 and reports verified properties or failed checks. Live Windows acceptance and a local toolbar smoke test passed.
 - **8.13.4 Hosted and static-build rendering · DEFERRED** — local Vite server supplies the renderer endpoint.
 
-#### 8.14 Testing and Optimization · PARTIALLY IMPLEMENTED · 35%
+#### 8.14 Testing and Optimization - PARTIALLY IMPLEMENTED (35% was the pre-CI audit estimate)
 
 - **8.14.1 Build and regression gates · PARTIALLY IMPLEMENTED**
-  - **8.14.1.1 Python regressions · COMPLETE** — 133 tests across six modules.
+  - **8.14.1.1 Python regressions - COMPLETE** - all 138 tests passed in the hosted Ubuntu regression suite.
   - **8.14.1.2 Studio and engine compilation · COMPLETE** — both builds and type checks passed.
   - **8.14.1.3 Lint - COMPLETE** - all four redundant Sequence offsets removed and the full lint gate passed.
-  - **8.14.1.4 Repeatable Studio unit/browser suite · NOT STARTED** — ad hoc smoke tests and manual checks exist.
-- **8.14.2 Mixed-media and failure acceptance · NOT STARTED** as a repeatable suite — storage errors, tab races, long/mixed-media renders, and malformed projects.
+  - **8.14.1.4 Repeatable Studio unit/browser suite - PARTIALLY IMPLEMENTED** - focused MP4 integrity tests and Chrome export-control acceptance run in CI. Broader editor interaction coverage remains.
+- **8.14.2 Mixed-media and failure acceptance - PARTIALLY IMPLEMENTED** - Windows CI exercises real mixed-media export and failure paths. Long renders, quota exhaustion and wider concurrency scenarios remain.
 - **8.14.3 Performance and accessibility · PARTIALLY IMPLEMENTED** — keyboard controls and memoization exist. Formal audits and measurements remain.
-- **8.14.4 CI verification and artifact checks · NOT STARTED** — no workflow in the checkout.
+- **8.14.4 CI verification and artifact checks - COMPLETE for regression automation** - the Windows job decodes the downloaded MP4 after the Ubuntu and Chrome gates pass.
 
 #### 8.15 Version 2.0.0 Release · NOT STARTED · 0%
 
@@ -287,7 +287,7 @@ The committed starting point was 8.5. Four 8.6 foundation files already existed 
 | P1 | Storage quota and very large project backups | Tab recovery and backup download are available. Browser storage exhaustion and maximum-size performance remain untested. |
 | P1 | Export job history and recovery | The local Studio server keeps the latest job in memory. A dev-server restart clears its progress and retry state. Durable job history remains open. |
 | P1 | Offline provider is a stub | Piper returns false for configuration and raises NotImplementedError. Implement or clearly disable the option. |
-| P1 | No repeatable Studio regression gate | Python tests cover original production modules, primarily without launching the real renderer. Browser storage, editor interactions and Vite export need automated coverage. |
+| P1 | Extend editor interaction coverage | Hosted export regression is in place. Expand coverage for storage limits and editing operations as those workflows change. |
 | P2 | Asset limits differ by operation | Studio JSON import caps at 5 MB and endpoint requests at 64 MB. An editor project with multiple embedded assets can exceed reimport limits. |
 | P2 | Bundle weight and concentrated editor logic | Vite warns on the ~757 kB JS chunk. EditorPage and TimelinePanel coordinate many workflows. Measure responsiveness on the target Windows laptop before splitting. |
 | P2 | Launch-environment render discrepancy | Earlier shell-only Remotion smoke threw an unhandled Node ErrorEvent. The user's live browser endpoint test succeeded. Reproduce across launch environments before classifying a product defect. |
@@ -433,17 +433,18 @@ Run `python tests/mixed_media_acceptance.py` with Studio running on port 5174 an
 - The new `studio:smoke` command passed locally on Windows. It created and opened a project from the dashboard, verified the Balanced default and the three quality options, selected Compact, loaded the live Python catalog, selected Draft, and checked that the export buttons were enabled.
 - The owner confirmed the hosted Chrome smoke test passed for `53b3255`.
 - Added a downstream Windows render job and the repeatable `studio:render:acceptance` command. Local Windows acceptance passed using the existing compatible media tools. Diagnostics covered cancellation, retry, silent output, corrupt-output rejection, downloads and cleanup. Independent decoding confirmed 96 H.264 frames at 360 × 640 and 24 fps, AAC audio, caption timing and music ducking.
-- Next checkpoint: verify the first hosted Windows render run with the bundled Remotion tools. The local compatibility override remains necessary on the owner's machine.
+- The owner confirmed hosted Windows acceptance at `9f4148f220cbc3ffa6fa57e06352927cd4a99d83`. The hosted Windows job used the bundled Remotion compositor and media tools. The owner's Windows machine passed with the local compatibility override. The earlier local crash is still open.
+- Hosted lifecycle coverage includes duplicate rejection, cancellation during render and verification, original-snapshot retry, both download routes, silent output, corrupt-output rejection with HTTP 409, and temporary cleanup.
+- The owner's PowerShell `git ls-remote` confirmed the live `feature/taa-studio` branch, local HEAD and remote-tracking ref matched `9f4148f220cbc3ffa6fa57e06352927cd4a99d83` at the regression checkpoint.
+- [Studio regression workflow history](https://github.com/1donhxh/TAA-Video-Engine/actions/workflows/studio-regression.yml). Ubuntu run `45960470893` tested `b2f9e0596a09b7e496d2ac9bb44463396b876795`. The Chrome checkpoint is `53b3255388c0c58cfb00ead9809726245a922ce4`. The owner confirmed all three hosted checkpoints passed. Individual numeric run IDs for the Chrome and Windows checkpoints are unverified.
 
 ## Recommended implementation order
 
-1. Review the portable backup and conflict recovery changes.
-2. Keep the 8.13.2.3 acceptance fixture in regression coverage. Mixed-media timing, assets and streams were verified.
-3. Connect Python production profiles and quality reports to Studio using the verified media handoff.
-4. Add export presets and quality options.
-5. Add repeatable Studio/browser tests and CI. Run Windows, performance and accessibility checks.
-6. Finish the editing scope intended for 2.0. Prioritize the script/manifest workflow or explicitly defer it, then complete high-value visual/audio controls.
-7. Prepare a 2.0 candidate, version and release notes. Verify install, update and rollback instructions before tagging.
+The original audit sequence is preserved in Git history. Backup/recovery, production profiles, export presets and the regression workflow have since shipped.
+
+1. Begin 8.6.5.1 with directional arrows, smartphones and laptops. Verify insertion through MP4 export on a small representative group before expanding the catalog.
+2. Continue broader editing, performance and accessibility checks. Resolve the script/manifest workflow scope before release.
+3. Prepare a 2.0 candidate and verify installation, update and rollback instructions before tagging.
 
 ## Git and file inventory
 
