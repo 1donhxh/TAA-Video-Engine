@@ -40,6 +40,10 @@ VALID_SHAPES = {
     "battery",
     "router",
     "television",
+    "banknote",
+    "coin",
+    "wallet",
+    "bank",
 }
 
 VALID_ALIGNMENTS = {

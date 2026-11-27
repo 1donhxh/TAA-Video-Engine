@@ -272,7 +272,7 @@ export const ELEMENT_REGISTRY = {
         "finance",
         "banknote",
         "Paper money illustration.",
-        ["cash", "dollar", "currency", "money"]
+        ["cash", "dollar", "currency", "money"], true, VECTOR_CAPABILITIES
     ),
 
     coin: defineElement(
@@ -281,7 +281,7 @@ export const ELEMENT_REGISTRY = {
         "finance",
         "coins",
         "Coin and currency illustration.",
-        ["money", "currency", "change"]
+        ["money", "currency", "change"], true, VECTOR_CAPABILITIES
     ),
 
     wallet: defineElement(
@@ -290,7 +290,7 @@ export const ELEMENT_REGISTRY = {
         "finance",
         "wallet",
         "Personal wallet illustration.",
-        ["money", "cash", "payment"]
+        ["money", "cash", "payment"], true, VECTOR_CAPABILITIES
     ),
 
     bank: defineElement(
@@ -299,7 +299,7 @@ export const ELEMENT_REGISTRY = {
         "finance",
         "landmark",
         "Bank building illustration.",
-        ["finance", "institution", "savings"]
+        ["finance", "institution", "savings"], true, VECTOR_CAPABILITIES
     ),
 
     // DATA ELEMENTS

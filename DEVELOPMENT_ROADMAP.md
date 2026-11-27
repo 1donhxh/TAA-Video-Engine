@@ -657,3 +657,68 @@ Proceed to Phase 8.6.5.3 — Finance vector expansion:
 - Bank
 
 Phase 8.6.5 remains IN PROGRESS until the remaining catalog elements and reusable media capabilities are implemented and verified.
+
+---
+
+### Phase 8.6.5.3 - Finance Vector Catalog Expansion
+
+Date: 2026-11-27
+Status: IMPLEMENTED AND VERIFIED
+Previous checkpoint: 56c6a2b
+
+#### Implementation
+
+- Added Banknote, Coin, Wallet and Bank vector props.
+- Enabled all four finance element library cards.
+- Reused the shared SVG vector catalog, factory and renderer.
+- Preserved existing position, resize, rotation, fill-color,
+  timing and layer-order capabilities.
+- Extended Python validation to all 21 supported shape IDs.
+- Expanded browser smoke coverage to all 18 vector props.
+- Expanded mixed-media acceptance to verify all 18 silhouettes.
+- No new dependencies or project schema changes.
+
+#### Element Library Coverage
+
+- Basic: 7/7
+- Technology: 11/11
+- Finance: 5/5
+- Data: 2/5
+- Media: 1/3
+- Branding: 1/3
+- Total enabled: 27/34 (79.4%)
+
+#### Verification
+
+- Studio TypeScript checks: PASS.
+- Focused Python validation tests: PASS.
+- Browser smoke testing: PASS.
+- Full regression suite: PASS (owner-confirmed).
+- MP4 integrity verification: PASS.
+- Export lifecycle, cancellation, retry and cleanup: PASS.
+- Actual mixed-media MP4 verification: PASS.
+- All 18 vector silhouette assertions: PASS.
+- H.264, 360x640, 24 FPS, 96 frames.
+- AAC audio; duration 4.000000 seconds.
+- Decoded audio peak: 0.3885.
+- Ducked music amplitude: 0.0400.
+- Full music amplitude: 0.2019.
+- Caption white sample counts: [0, 667, 864, 0].
+
+#### Limitations and Notes
+
+- Local Windows rendering requires the existing FFmpeg override.
+- Wallet acceptance initially failed at a small button cutout
+  due to decoded pixel color deviation.
+- A larger transparent region was selected using measured pixels.
+- The existing MP4 passed verification without rerendering.
+- The wallet button cutout is not independently asserted.
+- Full regression logs were not retained in this checkpoint.
+- Git LF-to-CRLF warnings remain non-blocking.
+- Finance props are static vector illustrations, not live data.
+
+#### Next Checkpoint
+
+Continue Phase 8.6.5.3 with the remaining Data and Branding
+elements. Evaluate editable data requirements before adding
+pie charts, line charts and progress bars.

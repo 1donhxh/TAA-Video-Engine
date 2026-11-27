@@ -1,5 +1,4 @@
-
- // Shared vector shape definitions.
+// Shared vector shape definitions.
 // Coordinates use the default pixel dimensions.
 // Even-odd subpaths cut out screens and other details.
 
@@ -86,6 +85,30 @@ export const vectorShapes = {
     width: 240,
     height: 160,
     path: "M10 0 H230 Q240 0 240 10 V130 Q240 140 230 140 H10 Q0 140 0 130 V10 Q0 0 10 0 Z M10 10 H230 V130 H10 Z M44 140 H62 L44 160 H26 Z M178 140 H196 L214 160 H196 Z",
+  },
+
+  banknote: {
+    width: 240,
+    height: 120,
+    path: "M12 0 H228 Q240 0 240 12 V108 Q240 120 228 120 H12 Q0 120 0 108 V12 Q0 0 12 0 Z M12 12 H228 V108 H12 Z M120 26 A34 34 0 1 0 120 94 A34 34 0 1 0 120 26 Z M30 52 H58 V68 H30 Z M182 52 H210 V68 H182 Z",
+  },
+
+  coin: {
+    width: 160,
+    height: 160,
+    path: "M80 0 A80 80 0 1 0 80 160 A80 80 0 1 0 80 0 Z M80 12 A68 68 0 1 0 80 148 A68 68 0 1 0 80 12 Z M74 30 H86 V42 H108 V54 H68 V73 H108 V118 H86 V130 H74 V118 H52 V106 H92 V85 H52 V42 H74 Z",
+  },
+
+  wallet: {
+    width: 240,
+    height: 160,
+    path: "M12 28 L192 0 V28 Z M12 36 H224 Q232 36 232 44 V62 H168 Q148 62 148 82 V114 Q148 134 168 134 H232 V148 Q232 160 220 160 H12 Q0 160 0 148 V48 Q0 36 12 36 Z M168 72 H240 V124 H168 Q158 124 158 114 V82 Q158 72 168 72 Z M184 88 A10 10 0 1 0 184 108 A10 10 0 1 0 184 88 Z",
+  },
+
+  bank: {
+    width: 240,
+    height: 200,
+    path: "M120 0 L240 56 H0 Z M12 64 H228 V78 H12 Z M24 86 H52 V158 H24 Z M78 86 H106 V158 H78 Z M134 86 H162 V158 H134 Z M188 86 H216 V158 H188 Z M12 166 H228 V180 H12 Z M0 186 H240 V200 H0 Z",
   },
 } as const;
 

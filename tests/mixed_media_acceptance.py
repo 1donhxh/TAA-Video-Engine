@@ -118,10 +118,14 @@ def make_project(folder):
                              layer("vector-controller", "shape", 20, 85, shape="controller", width=100, height=60, color="#FFD400", duration=4, end=18),
                              layer("vector-headphones", "shape", 50, 85, shape="headphones", width=80, height=80, color="#FFD400", duration=4, end=18),
                              layer("vector-smartwatch", "shape", 82, 85, shape="smartwatch", width=60, height=100, color="#FFD400", duration=4, end=18),
-                             layer("vector-air-conditioner", "shape", 25, 15, shape="air-conditioner", width=140, height=60, color="#FFD400", start=18, duration=4),
-                             layer("vector-battery", "shape", 75, 15, shape="battery", width=140, height=70, color="#FFD400", start=18, duration=4),
-                             layer("vector-router", "shape", 25, 75, shape="router", width=140, height=100, color="#FFD400", start=18, duration=4),
-                             layer("vector-television", "shape", 75, 75, shape="television", width=140, height=100, color="#FFD400", start=18, duration=4)],
+                             layer("vector-air-conditioner", "shape", 25, 12.5, shape="air-conditioner", width=140, height=60, color="#FFD400", start=18, duration=4),
+                             layer("vector-battery", "shape", 75, 12.5, shape="battery", width=140, height=70, color="#FFD400", start=18, duration=4),
+                             layer("vector-router", "shape", 25, 87.5, shape="router", width=140, height=100, color="#FFD400", start=18, duration=4),
+                             layer("vector-television", "shape", 75, 87.5, shape="television", width=140, height=100, color="#FFD400", start=18, duration=4),
+                             layer("vector-banknote", "shape", 25, 27.34375, shape="banknote", width=140, height=70, color="#FFD400", start=18, duration=4),
+                             layer("vector-coin", "shape", 75, 27.34375, shape="coin", width=90, height=90, color="#FFD400", start=18, duration=4),
+                             layer("vector-wallet", "shape", 25, 64.84375, shape="wallet", width=140, height=90, color="#FFD400", start=18, duration=4),
+                             layer("vector-bank", "shape", 75, 64.84375, shape="bank", width=120, height=100, color="#FFD400", start=18, duration=4)],
                 "soundEffects": [{"id": "fixture-ding", "src": "audio/sfx/ding.wav", "start": 12, "volume": .55}],
             },
         ],
@@ -186,17 +190,21 @@ def verify(video):
                 f"Incorrect {name} silhouette.")
     # Verify the second vector group after its entrance animation.
     for name, filled, clear in [
-        ("air-conditioner", (90, 96), (90, 111)),
-        ("battery", (240, 96), (295, 96)),
-        ("router", (90, 519), (120, 480)),
-        ("television", (270, 433), (270, 470)),
+        ("air-conditioner", (90, 80), (90, 95)),
+        ("battery", (240, 80), (295, 80)),
+        ("router", (90, 599), (120, 560)),
+        ("television", (270, 513), (270, 550)),
+        ("banknote", (90, 175), (65, 155)),
+        ("coin", (270, 172), (300, 175)),
+        ("wallet", (55, 415), (145, 380)),
+        ("bank", (270, 385), (270, 430)),
     ]:
         require(near(90, *filled, (255, 212, 0))
                 and near(90, *clear, (32, 76, 69)),
                 f"Incorrect {name} silhouette.")
 
     # Confirm that the first group is no longer visible.
-    require(near(90, 45, 416, (32, 76, 69)),
+    require(near(90, 180, 508, (32, 76, 69)),
             "First vector group did not end.")
 
     require(near(90, 180, 288, (255, 212, 0)),
