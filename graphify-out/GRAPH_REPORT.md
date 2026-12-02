@@ -1,37 +1,37 @@
-# Graph Report - The Animated Answer Video Engine  (2026-11-27)
+# Graph Report - The Animated Answer Video Engine  (2026-12-02)
 
 ## Corpus Check
-- 396 files · ~180,401 words
+- 456 files · ~213,038 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 22 file(s) not represented in the graph (top: .css 13, .geojson 4, (none) 3)
+- Unclassified: 23 file(s) not represented in the graph (top: .css 14, .geojson 4, (none) 3)
 
 ## Summary
-- 1767 nodes · 3644 edges · 167 communities (89 shown, 78 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 29 edges (avg confidence: 0.86)
+- 2333 nodes · 5138 edges · 195 communities (106 shown, 89 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 61 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `25a9a18f`
+- Built from commit: `a3315f8d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- src/types/scene.ts
+- studio_media_integrity_acceptance.mjs
 - playbackSelectors.ts
 - react
 - TestVideoValidator
-- remotion
+- src/types/scene.ts
 - steps
 - elevenlabs_provider.py
 - The Animated Answer Video Engine
 - produce_video.py
 - TestProductionPipeline
-- package.json
+- devDependencies
 - get_export_profile()
-- EditorPage.tsx
+- remotion
 - TimelinePanel.tsx
-- studio_production_acceptance.mjs
-- quality_check.py
+- studio_media_race_acceptance.mjs
+- subprocess
 - render_project()
 - types/audio.ts
 - TestQualityStandards
@@ -41,21 +41,21 @@
 - Remotion Reference: remotion-best-practices/remotion-markup/remotion-maps/techniques/cesium/scripts/prep-cesium-path.mjs
 - Remotion Reference: skills/remotion-markup/remotion-maps/techniques/cesium/scripts/prep-cesium-path.mjs
 - Remotion Reference: skills/remotion-maps/techniques/cesium/scripts/prep-cesium-path.mjs
-- studio_backup_acceptance.mjs
+- studio_svg_library_acceptance.mjs
 - studio/src/types/scene.ts
 - compilerOptions
 - Remotion Reference: remotion-best-practices/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx
 - Remotion Reference: remotion-best-practices/remotion-markup/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx
 - Remotion Reference: skills/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx
 - Remotion Reference: skills/remotion-markup/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx
-- ElementInspector.tsx
-- mixed_media_acceptance.py
+- PropertiesInspector.tsx
+- reusable_raster_acceptance.py
 - studio_export_lifecycle.mjs
 - studioExport.ts
 - main.tsx
 - validate_manifest()
-- projectStore.ts
-- Root.tsx
+- EditorPage.tsx
+- validate_embedded_svg
 - scripts
 - Remotion Reference: interface
 - Remotion Reference: interface
@@ -94,17 +94,17 @@
 - Remotion Reference: Remotion
 - element.ts
 - Adding a Studio vector element
-- probeStudioExport.ts
-- DynamicVideo.tsx
+- studio_svg_security_acceptance.mjs
+- VideoFrameValidatorTests
 - Remotion Reference: Remotion
-- App.tsx
-- useStudioExport
+- validate_video_container
+- studio_video_http_acceptance.mjs
 - Remotion Reference: Remotion
 - remotion-interactivity/REFERENCE.md
 - Remotion Reference: Remotion
 - asset_validator.py
-- FinancialExplainer.tsx
-- Mascot.tsx
+- TestProjectMediaValidator
+- @remotion/eslint-config-flat
 - Remotion Reference: Remotion
 - Remotion Maps
 - Remotion Reference: Remotion
@@ -112,21 +112,43 @@
 - Remotion Reference: Flyover data sources
 - Remotion Reference: 3D Flyover — architecture reference
 - Remotion Reference: 3D Flyover — troubleshooting
-- handle
-- validateDataElement
-- projectSelectors.ts
+- config/mediaAssets.ts
+- WindowsMediaJobTests
+- asset.ts
+- studio_production_acceptance.mjs
 - Remotion Reference: Map element data sources
 - Remotion Reference: Moving Map Render Stability
+- elementFactory.ts
 - remotion-markup/REFERENCE.md
+- ElementInspector.tsx
 - Remotion Reference: Remotion
+- studio_media_library_race_acceptance.mjs
 - Using calculateMetadata
+- BoundedSubprocessTests
+- parse_decode_progress
+- video_validator.py
+- validate_full_video
+- studio_video_validation.py
+- video_decode_validator.py
+- package.json
+- dependencies
+- run_bounded_process
+- AudioInspector.tsx
+- studio_image_race_acceptance.mjs
+- studio_svg_integrity_acceptance.mjs
+- verify_decode_completeness
+- calculateMetadata.ts
 - Remotion Maps
 - Remotion Reference: Remotion
+- FrameInspectionTests
 - Remotion Reference: Flyover data sources
 - Remotion Reference: 3D Flyover — architecture reference
 - Remotion Reference: 3D Flyover — troubleshooting
+- validateSvg.ts
+- readVideoMetadata
 - Remotion Reference: Map element data sources
 - Remotion Reference: Moving Map Render Stability
+- ref_node_assert
 - Remotion Reference: Remotion
 - Remotion Reference: Remotion
 - Remotion Reference: Remotion
@@ -165,53 +187,53 @@
 - Remotion Reference: Remotion
 
 ## God Nodes (most connected - your core abstractions)
-1. `react` - 48 edges
+1. `react` - 49 edges
 2. `TestVideoValidator` - 45 edges
 3. `remotion` - 42 edges
-4. `TestProductionPipeline` - 31 edges
-5. `IconButton()` - 31 edges
-6. `render_project()` - 29 edges
-7. `EditorPage()` - 29 edges
-8. `The Animated Answer Video Engine` - 26 edges
-9. `validate_properties()` - 24 edges
-10. `load_config()` - 24 edges
+4. `EditorPage()` - 39 edges
+5. `TestProductionPipeline` - 31 edges
+6. `IconButton()` - 31 edges
+7. `VideoFrameValidatorTests` - 29 edges
+8. `TestProjectMediaValidator` - 29 edges
+9. `render_project()` - 29 edges
+10. `validate_video_container()` - 29 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `EditorPage()` --calls--> `calculateTimeline()`  [EXTRACTED]
-  studio/src/pages/EditorPage.tsx → src/engine/calculateTimeline.ts
-- `getSceneAtFrame()` --calls--> `calculateTimeline()`  [EXTRACTED]
+- `BoundedSubprocessTests` --uses--> `BoundedProcessError`  [INFERRED]
+  tests/test_bounded_subprocess.py → scripts/pipeline/bounded_subprocess.py
+- `VideoFrameValidatorTests` --uses--> `VideoFrameValidator`  [INFERRED]
+  tests/test_video_frame_validator.py → scripts/pipeline/video_frame_validator.py
+- `StudioVideoMetadata` --references--> `VideoMimeType`  [EXTRACTED]
+  studio/server/validateStudioVideo.ts → src/types/asset.ts
+- `ValidatedVideoMetadata` --references--> `VideoMimeType`  [EXTRACTED]
+  studio/src/utils/validateVideoImport.ts → src/types/asset.ts
+- `createPlayerConfiguration()` --calls--> `calculateTotalDuration()`  [EXTRACTED]
   studio/src/utils/playerUtils.ts → src/engine/calculateTimeline.ts
-- `getSceneStartFrame()` --calls--> `calculateTimeline()`  [EXTRACTED]
-  studio/src/utils/playerUtils.ts → src/engine/calculateTimeline.ts
-- `AudioInspector()` --calls--> `recordedNarrationFrames()`  [EXTRACTED]
-  studio/src/components/inspector/AudioInspector.tsx → src/audio/recordedNarrationFrames.ts
-- `createElement()` --calls--> `isVectorShape()`  [EXTRACTED]
-  studio/src/utils/elementFactory.ts → src/config/vectorShapes.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (167 total, 78 thin omitted)
+## Communities (195 total, 89 thin omitted)
 
-### Community 0 - "src/types/scene.ts"
-Cohesion: 0.09
-Nodes (22): AnimatedPieChart(), AnimatedPieChartProps, PALETTE, AnimatedProgressBar(), AnimatedProgressBarProps, clampPercentage(), VectorShapeId, vectorShapes (+14 more)
+### Community 0 - "studio_media_integrity_acceptance.mjs"
+Cohesion: 0.37
+Nodes (10): acceptConfig(), assert(), cancel(), makeBackup(), openDialog(), rejectConfig(), selectFile(), snapshot() (+2 more)
 
 ### Community 1 - "playbackSelectors.ts"
-Cohesion: 0.05
-Nodes (69): @remotion/player, TIMING, calculateMetadata(), DynamicVideoProps, calculateTimeline(), calculateTotalDuration(), calculateVisualDuration(), optimizeTiming() (+61 more)
+Cohesion: 0.07
+Nodes (57): @remotion/player, ElementTransform, LivePreview, LivePreviewProps, MemoizedPlaybackScrubber, PlaybackControls, PlaybackSettings, PlaybackTimeDisplay (+49 more)
 
 ### Community 2 - "react"
-Cohesion: 0.14
-Nodes (30): lucide-react, react, CreateProjectDialog(), CreateProjectDialogProps, resolutions, DashboardFilters(), ImportProjectDialog(), actionSettings (+22 more)
+Cohesion: 0.06
+Nodes (86): lucide-react, react, zustand, getVideoClipTiming(), VideoSourceTrim, App(), CreateProjectDialog(), CreateProjectDialogProps (+78 more)
 
 ### Community 3 - "TestVideoValidator"
-Cohesion: 0.07
-Nodes (17): is_number(), validate_audio(), validate_background(), validate_boolean(), validate_captions(), validate_choice(), validate_colors(), validate_data_element() (+9 more)
+Cohesion: 0.06
+Nodes (23): validate_asset(), validate_assets(), validate_media(), is_embedded(), is_number(), validate_audio(), validate_background(), validate_boolean() (+15 more)
 
-### Community 4 - "remotion"
-Cohesion: 0.17
-Nodes (18): remotion, fadeIn(), scaleIn(), slideIn(), AnimatedBarChart(), AnimatedBarChartProps, ChartItem, AnimatedCounterProps (+10 more)
+### Community 4 - "src/types/scene.ts"
+Cohesion: 0.05
+Nodes (79): remotion, fadeIn(), blinkScale(), bounceMovement(), idleMovement(), mascotEntrance(), scaleIn(), slideIn() (+71 more)
 
 ### Community 5 - "steps"
 Cohesion: 0.07
@@ -226,44 +248,44 @@ Cohesion: 0.12
 Nodes (33): The Animated Answer Video Engine and TAA Studio development audit, The Animated Answer Video Engine, Configuration and Asset Validation, Background Music and Sound Effects Mixing, Narration and Caption Synchronization, TAA Development Audit, Browser-Local Saves and Autosave, Canvas Editing (+25 more)
 
 ### Community 8 - "produce_video.py"
-Cohesion: 0.14
-Nodes (10): list_export_profiles(), main(), main(), generate_narration(), main(), produce_video(), save_report(), requires_narration() (+2 more)
+Cohesion: 0.16
+Nodes (12): list_export_profiles(), main(), update_status(), write_json(), main(), generate_narration(), main(), produce_video() (+4 more)
 
-### Community 10 - "package.json"
-Cohesion: 0.06
-Nodes (38): allowScripts, esbuild, dependencies, lucide-react@1.79.0, react@19.3.1, react-dom@19.3.1, remotion@4.0.546, @remotion/cli@4.0.546 (+30 more)
+### Community 10 - "devDependencies"
+Cohesion: 0.14
+Nodes (14): devDependencies, eslint@10.15.0, prettier@3.8.1, @types/react@19.3.0, @types/web@0.0.166, typescript@5.9.3, vite@7.3.8, @vitejs/plugin-react@5.2.0 (+6 more)
 
 ### Community 11 - "get_export_profile()"
 Cohesion: 0.12
 Nodes (3): ExportProfile, get_export_profile(), TestExportProfiles
 
-### Community 12 - "EditorPage.tsx"
-Cohesion: 0.12
-Nodes (28): isVectorShape(), SceneElement, ElementInspector(), Props, Section(), EditorLayout(), EditorLayoutProps, ElementLayers() (+20 more)
+### Community 12 - "remotion"
+Cohesion: 0.22
+Nodes (9): BackgroundMusicProps, NarrationRange, Narration(), NarrationProps, resolveAudioSource(), SoundEffectsProps, AUDIO, MusicConfig (+1 more)
 
 ### Community 13 - "TimelinePanel.tsx"
-Cohesion: 0.14
-Nodes (21): recordedNarrationFrames(), TimelineScene, changeClipTiming(), ClipTiming, EditMode, ElementClip(), Props, decodeQueue (+13 more)
+Cohesion: 0.12
+Nodes (27): recordedNarrationFrames(), SceneElement, TimelineScene, ElementLayers(), Props, changeClipTiming(), ClipTiming, EditMode (+19 more)
 
-### Community 14 - "studio_production_acceptance.mjs"
+### Community 14 - "studio_media_race_acceptance.mjs"
+Cohesion: 0.29
+Nodes (10): accepted(), assert(), cancel(), openRestore(), rejectFile(), resolveFile(), selectFile(), submitButton() (+2 more)
+
+### Community 15 - "subprocess"
 Cohesion: 0.15
-Nodes (8): exited, fixture, listener, output, { port }, request(), server, status()
-
-### Community 15 - "quality_check.py"
-Cohesion: 0.17
-Nodes (10): get_ffprobe(), inspect_video(), main(), parse_frame_rate(), parse_number(), probe_video(), evaluate_quality(), is_number() (+2 more)
+Nodes (15): validate_embedded(), read_json(), check_project(), main(), requires_audio(), check_media_integrity(), get_ffmpeg(), inspect_video() (+7 more)
 
 ### Community 16 - "render_project()"
-Cohesion: 0.18
+Cohesion: 0.19
 Nodes (6): load_project(), get_remotion_command(), render_project(), TestRenderer, failed_process(), missing_output()
 
 ### Community 17 - "types/audio.ts"
-Cohesion: 0.14
-Nodes (18): Captions(), CaptionsProps, alignmentToWords(), groupWords(), SceneCaptions(), SceneCaptionsProps, CAPTIONS, CaptionConfig (+10 more)
+Cohesion: 0.22
+Nodes (14): BackgroundMusic(), Captions(), CaptionsProps, alignmentToWords(), groupWords(), fitRecordedCaptions(), SceneCaptions(), SceneCaptionsProps (+6 more)
 
 ### Community 19 - "TestProjectManager"
-Cohesion: 0.11
-Nodes (16): create_project(), current_timestamp(), ensure_project(), get_project_path(), list_projects(), main(), read_json(), record_render() (+8 more)
+Cohesion: 0.10
+Nodes (12): create_project(), current_timestamp(), ensure_project(), get_project_path(), list_projects(), main(), prepare_props(), record_render() (+4 more)
 
 ### Community 20 - "compilerOptions"
 Cohesion: 0.10
@@ -285,9 +307,9 @@ Nodes (15): A, AB, B, clip, __dir, even, havKm(), hs (+7 more)
 Cohesion: 0.13
 Nodes (15): A, AB, B, clip, __dir, even, havKm(), hs (+7 more)
 
-### Community 25 - "studio_backup_acceptance.mjs"
-Cohesion: 0.14
-Nodes (4): vite@7.3.8, vite, fixture, tab()
+### Community 25 - "studio_svg_library_acceptance.mjs"
+Cohesion: 0.23
+Nodes (11): addAsset(), assets(), card(), chooseFile(), expect(), fileInput(), importAsset(), importButton() (+3 more)
 
 ### Community 26 - "studio/src/types/scene.ts"
 Cohesion: 0.19
@@ -313,33 +335,33 @@ Nodes (11): bearing(), CesiumFlythrough(), CesiumFlythroughProps, clamp(), Flyov
 Cohesion: 0.20
 Nodes (11): bearing(), CesiumFlythrough(), CesiumFlythroughProps, clamp(), FlyoverMode, havKm(), lerp(), loadCesium() (+3 more)
 
-### Community 32 - "ElementInspector.tsx"
-Cohesion: 0.14
-Nodes (23): BackgroundConfig, SceneConfig, AudioInspector(), effects, SceneAudioPatch, BackgroundInspector(), BackgroundInspectorProps, PropertiesInspector() (+15 more)
+### Community 32 - "PropertiesInspector.tsx"
+Cohesion: 0.19
+Nodes (16): BackgroundConfig, SceneConfig, BackgroundInspector(), BackgroundInspectorProps, PropertiesInspector(), PropertiesInspectorProps, NumberField(), NumberFieldProps (+8 more)
 
-### Community 33 - "mixed_media_acceptance.py"
-Cohesion: 0.16
-Nodes (16): command(), data_url(), main(), make_assets(), narration(), make_project(), make_wav(), require() (+8 more)
+### Community 33 - "reusable_raster_acceptance.py"
+Cohesion: 0.08
+Nodes (38): command(), data_url(), main(), make_assets(), narration(), make_project(), make_wav(), require() (+30 more)
 
 ### Community 34 - "studio_export_lifecycle.mjs"
 Cohesion: 0.15
 Nodes (16): diagnostics, ffmpeg, listener, make(), noExportFiles(), output, { port }, preload (+8 more)
 
 ### Community 35 - "studioExport.ts"
-Cohesion: 0.13
-Nodes (18): Job, mediaDirectory(), productionCatalog(), readProductionQuality(), render(), require, root, run (+10 more)
+Cohesion: 0.05
+Nodes (69): EXPORT_REQUEST_LIMIT_BYTES, EXPORT_REQUEST_LIMIT_MIB, serializeExportRequest(), calculateTimeline(), ExpectedMedia, ExportVerificationError, probeStudioExport(), run (+61 more)
 
 ### Community 37 - "validate_manifest()"
-Cohesion: 0.21
-Nodes (7): get_manifest_path(), load_manifest(), valid_duration(), validate_manifest(), validate_manifest_file(), needs_generated_narration(), TestNarrationManifest
+Cohesion: 0.26
+Nodes (3): valid_duration(), validate_manifest(), TestNarrationManifest
 
-### Community 38 - "projectStore.ts"
-Cohesion: 0.15
-Nodes (24): DynamicVideoConfig, sortOptions, ImportProjectDialogProps, ProjectStore, useProjectStore, CreateProjectOptions, ProjectSortOption, ProjectStatus (+16 more)
+### Community 38 - "EditorPage.tsx"
+Cohesion: 0.12
+Nodes (32): getMediaAssetSizeLimit(), MediaAsset, MediaAssetKind, DynamicVideoConfig, EditorLayout(), EditorLayoutProps, formatNames, MediaFilter (+24 more)
 
-### Community 39 - "Root.tsx"
-Cohesion: 0.14
-Nodes (16): MyComposition(), calculateDuration(), defaultConfig, validateVideo(), VideoEngine(), VideoEngineProps, RemotionRoot(), validationErrors (+8 more)
+### Community 39 - "validate_embedded_svg"
+Cohesion: 0.11
+Nodes (10): read_dimension(), reject(), validate_embedded_svg(), validate_paint(), validate_svg(), character_data(), forbidden_markup(), start_element() (+2 more)
 
 ### Community 40 - "scripts"
 Cohesion: 0.17
@@ -462,44 +484,40 @@ Cohesion: 0.83
 Nodes (3): Displaying captions in Remotion, Importing .srt subtitles into Remotion, Transcribing audio
 
 ### Community 77 - "element.ts"
-Cohesion: 0.05
-Nodes (43): ElementPosition, ElementLibraryPanel(), filterLibraryElements(), icons, matchesSearch(), Props, BASE, ELEMENT_DEFINITIONS (+35 more)
+Cohesion: 0.06
+Nodes (38): ElementLibraryPanel(), filterLibraryElements(), icons, matchesSearch(), Props, BASE, ELEMENT_DEFINITIONS, ELEMENT_REGISTRY (+30 more)
 
 ### Community 78 - "Adding a Studio vector element"
 Cohesion: 0.33
 Nodes (5): Add one prop, Adding a Studio vector element, Existing editing contracts, Model and rendering, PowerShell verification
 
-### Community 79 - "probeStudioExport.ts"
-Cohesion: 0.17
-Nodes (8): ExpectedMedia, ExportVerificationError, probeStudioExport(), run, Stream, ExportVerification, executable, expected
+### Community 79 - "studio_svg_security_acceptance.mjs"
+Cohesion: 0.60
+Nodes (3): expect(), expectFileRejected(), expectRejected()
 
-### Community 80 - "DynamicVideo.tsx"
-Cohesion: 0.25
-Nodes (12): BackgroundMusic(), BackgroundMusicProps, NarrationRange, fitRecordedCaptions(), Narration(), NarrationProps, resolveAudioSource(), SoundEffects() (+4 more)
+### Community 80 - "VideoFrameValidatorTests"
+Cohesion: 0.11
+Nodes (3): reject(), VideoFrameValidator, VideoFrameValidatorTests
 
-### Community 82 - "App.tsx"
-Cohesion: 0.28
-Nodes (15): App(), loadProjectSnapshot(), openProjectDatabase(), ProjectSaveConflict, saveProjectSnapshot(), Snapshot, projectsWithLocalChanges(), recoverConflictingProjects() (+7 more)
+### Community 82 - "validate_video_container"
+Cohesion: 0.16
+Nodes (10): read_ebml_vint(), reject(), validate_mp4_container(), validate_video_container(), validate_webm_container(), document_type(), ebml_element(), ebml_header() (+2 more)
 
-### Community 83 - "useStudioExport"
-Cohesion: 0.56
-Nodes (9): request(), useStudioExport(), cancel(), poll(), report(), retry(), start(), submit() (+1 more)
+### Community 83 - "studio_video_http_acceptance.mjs"
+Cohesion: 0.83
+Nodes (3): accept(), reject(), request()
 
 ### Community 86 - "remotion-interactivity/REFERENCE.md"
 Cohesion: 0.26
 Nodes (8): Editable timeline structure, Connected compositions, Cropping, Motion blur, Multi-scene videos, Choose the timing boundary, Text highlights, Editable video timelines
 
 ### Community 88 - "asset_validator.py"
-Cohesion: 0.14
-Nodes (12): generate_narration(), validate_id(), is_studio_project(), validate_asset(), validate_assets(), validate_media(), is_embedded(), validate_embedded() (+4 more)
+Cohesion: 0.16
+Nodes (8): generate_narration(), validate_id(), is_studio_project(), get_manifest_path(), load_manifest(), validate_manifest_file(), needs_generated_narration(), main()
 
-### Community 89 - "FinancialExplainer.tsx"
-Cohesion: 0.25
-Nodes (13): AnimatedCounter(), AnimatedText(), CreditCard(), GridBackground(), GridBackgroundProps, ElementRenderer(), SceneRenderer, SceneRendererProps (+5 more)
-
-### Community 90 - "Mascot.tsx"
-Cohesion: 0.32
-Nodes (9): blinkScale(), bounceMovement(), idleMovement(), mascotEntrance(), armPoses, Mascot(), MascotAnimation, MascotPose (+1 more)
+### Community 89 - "TestProjectMediaValidator"
+Cohesion: 0.08
+Nodes (10): valid_integer(), valid_string(), validate_image_reference(), validate_project_media(), validate_raster_asset(), validate_svg_asset(), validate_video_asset(), TestProjectMediaValidator (+2 more)
 
 ### Community 92 - "Remotion Maps"
 Cohesion: 0.25
@@ -509,29 +527,101 @@ Nodes (6): Remotion Maps, CesiumJS — 3D flyovers in Remotion, Moving Map Rende
 Cohesion: 0.32
 Nodes (9): command(), layer(), main(), make_project(), require(), verify(), check(), near() (+1 more)
 
-### Community 98 - "handle"
-Cohesion: 0.38
-Nodes (11): fail(), respond(), stopRenderer(), studioExport(), cancel(), cleanup(), download(), execute() (+3 more)
+### Community 98 - "config/mediaAssets.ts"
+Cohesion: 0.15
+Nodes (21): MEDIA_ASSET_LIMITS, MEDIA_MIME_TYPES, VIDEO_BRIDGE_MS, VIDEO_REQUEST_MS, VIDEO_UPLOAD_MS, MediaMimeType, VideoMimeType, StudioVideoMetadata (+13 more)
 
-### Community 99 - "validateDataElement"
-Cohesion: 0.46
-Nodes (8): validateDataElement(), booleans(), colors(), fail(), numberField(), numeric(), strings(), validColor()
+### Community 101 - "asset.ts"
+Cohesion: 0.15
+Nodes (15): createMediaAssetIndex(), resolveRasterAsset(), VisualMediaAsset, BaseMediaAsset, RasterMediaAsset, RasterMimeType, SvgMediaAsset, SvgMimeType (+7 more)
 
-### Community 100 - "projectSelectors.ts"
-Cohesion: 0.48
-Nodes (5): filterProjects(), getVisibleProjects(), normalizeSearch(), sortProjects(), getProjectDuration()
+### Community 102 - "studio_production_acceptance.mjs"
+Cohesion: 0.12
+Nodes (9): root, exited, fixture, listener, output, { port }, request(), server (+1 more)
+
+### Community 105 - "elementFactory.ts"
+Cohesion: 0.17
+Nodes (15): isVectorShape(), VectorShapeId, vectorShapes, ElementPosition, getElementDefinition(), hasElementCapability(), isElementAvailable(), CreateElementOptions (+7 more)
 
 ### Community 106 - "remotion-markup/REFERENCE.md"
 Cohesion: 0.11
 Nodes (14): Using Three.js and React Three Fiber in Remotion, Arabic and right-to-left text, Audio Visualization in Remotion, Color correction, Using videos in Remotion, Re-encodes from the exact frame, Using Animated images in Remotion, Using fonts in Remotion (+6 more)
 
+### Community 108 - "ElementInspector.tsx"
+Cohesion: 0.22
+Nodes (11): getMediaAssetKind(), ElementInspector(), Props, Section(), ElementUpdate, readElementImage(), readDataUrl(), readImageDimensions() (+3 more)
+
+### Community 110 - "studio_media_library_race_acceptance.mjs"
+Cohesion: 0.28
+Nodes (14): assert(), assets(), chooseFile(), dispatchFile(), fileInput(), finishLateRequest(), importButton(), openFixture() (+6 more)
+
 ### Community 111 - "Using calculateMetadata"
 Cohesion: 0.38
 Nodes (5): Using audio in Remotion, Using calculateMetadata, Getting audio duration with Mediabunny, Getting video dimensions with Mediabunny, Getting video duration with Mediabunny
 
+### Community 114 - "parse_decode_progress"
+Cohesion: 0.28
+Nodes (3): parse_decode_progress(), progress(), VideoDecodeProgressTests
+
+### Community 115 - "video_validator.py"
+Cohesion: 0.38
+Nodes (9): get_ffprobe(), optional_duration(), parse_rate(), positive_number(), probe_video_bytes(), reject(), validate_probe_report(), validate_signature() (+1 more)
+
+### Community 116 - "validate_full_video"
+Cohesion: 0.26
+Nodes (4): validate_full_video(), VideoFullValidatorTests, accept(), reject()
+
+### Community 117 - "studio_video_validation.py"
+Cohesion: 0.25
+Nodes (5): BasicLimits, ExtendedLimits, own_media_process_tree(), main(), respond()
+
+### Community 118 - "video_decode_validator.py"
+Cohesion: 0.27
+Nodes (6): decode_verified_video(), inspect_frame_report(), reject(), run_bounded_decode(), validate_video_decode(), expect_rejection()
+
+### Community 121 - "package.json"
+Cohesion: 0.15
+Nodes (12): allowScripts, esbuild, description, @types/react-dom@19.3.0, engines, node, license, name (+4 more)
+
+### Community 122 - "dependencies"
+Cohesion: 0.15
+Nodes (12): dependencies, lucide-react@1.79.0, react@19.3.1, react-dom@19.3.1, remotion@4.0.546, @remotion/cli@4.0.546, @remotion/player@4.0.546, saxes@6.0.0 (+4 more)
+
+### Community 123 - "run_bounded_process"
+Cohesion: 0.27
+Nodes (6): BoundedProcessError, BoundedProcessResult, run_bounded_process(), fail(), read_output(), terminate()
+
+### Community 125 - "AudioInspector.tsx"
+Cohesion: 0.18
+Nodes (14): CaptionCue, CaptionWord, CharacterAlignment, NarrationTimestamps, RecordedNarration, SceneAudio, AudioInspector(), effects (+6 more)
+
+### Community 127 - "studio_image_race_acceptance.mjs"
+Cohesion: 0.29
+Nodes (11): assert(), chooseImage(), element(), finishLateRequest(), layerAction(), openFixture(), project(), release() (+3 more)
+
+### Community 128 - "studio_svg_integrity_acceptance.mjs"
+Cohesion: 0.36
+Nodes (11): acceptConfig(), encode(), expect(), makeBackup(), mutate(), openDialog(), rejectConfig(), selectFile() (+3 more)
+
+### Community 131 - "calculateMetadata.ts"
+Cohesion: 0.31
+Nodes (7): TIMING, calculateMetadata(), DynamicVideoProps, calculateTotalDuration(), calculateVisualDuration(), optimizeTiming(), AudioManifest
+
 ### Community 132 - "Remotion Maps"
 Cohesion: 0.25
 Nodes (6): Remotion Maps, CesiumJS — 3D flyovers in Remotion, Moving Map Render Stability, Moving Map Render Stability, MapTiler maps in Remotion, Static map
+
+### Community 140 - "validateSvg.ts"
+Cohesion: 0.42
+Nodes (8): ALLOWED_ATTRIBUTES, ALLOWED_ELEMENTS, readDimension(), reject(), SvgDimensions, validateEmbeddedSvg(), validatePaint(), validateSvg()
+
+### Community 142 - "readVideoMetadata"
+Cohesion: 0.90
+Nodes (5): readVideoMetadata(), cleanup(), fail(), onError(), onMetadata()
+
+### Community 152 - "ref_node_assert"
+Cohesion: 0.14
+Nodes (3): vite, fixture, tab()
 
 ### Community 173 - "remotion-captions/SKILL.md"
 Cohesion: 0.83
@@ -551,23 +641,23 @@ Nodes (3): Getting audio duration with Mediabunny, Getting video dimensions with
 
 ## Knowledge Gaps
 - **95 isolated node(s):** `Map element data sources`, `Moving Map Render Stability`, `Using Three.js and React Three Fiber in Remotion`, `Audio Visualization in Remotion`, `Using videos in Remotion` (+90 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 701 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **78 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 790 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **89 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `react` to `src/types/scene.ts`, `playbackSelectors.ts`, `remotion`, `package.json`, `EditorPage.tsx`, `TimelinePanel.tsx`, `types/audio.ts`, `Remotion Reference: remotion-best-practices/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: remotion-best-practices/remotion-markup/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: skills/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: skills/remotion-markup/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `ElementInspector.tsx`, `studioExport.ts`, `main.tsx`, `projectStore.ts`, `element.ts`, `DynamicVideo.tsx`, `App.tsx`, `FinancialExplainer.tsx`?**
-  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **Why does `react` connect `react` to `PropertiesInspector.tsx`, `playbackSelectors.ts`, `studioExport.ts`, `src/types/scene.ts`, `main.tsx`, `EditorPage.tsx`, `ElementInspector.tsx`, `element.ts`, `TimelinePanel.tsx`, `types/audio.ts`, `AudioInspector.tsx`, `package.json`, `dependencies`, `Remotion Reference: remotion-best-practices/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: remotion-best-practices/remotion-markup/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: skills/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: skills/remotion-markup/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`?**
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
 - **What connects `Map element data sources`, `Moving Map Render Stability`, `Using Three.js and React Three Fiber in Remotion` to the rest of the system?**
   _95 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `src/types/scene.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.08923076923076922 - nodes in this community are weakly interconnected._
-- **Why does `remotion` connect `remotion` to `src/types/scene.ts`, `playbackSelectors.ts`, `Root.tsx`, `package.json`, `DynamicVideo.tsx`, `types/audio.ts`, `FinancialExplainer.tsx`, `Mascot.tsx`, `Remotion Reference: remotion-best-practices/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: remotion-best-practices/remotion-markup/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: skills/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: skills/remotion-markup/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **Should `playbackSelectors.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.054199328107502796 - nodes in this community are weakly interconnected._
-- **Why does `vite` connect `studio_backup_acceptance.mjs` to `package.json`, `studioExport.ts`?**
-  _High betweenness centrality (0.009) - this node is a cross-community bridge._
+  _Cohesion score 0.06926406926406926 - nodes in this community are weakly interconnected._
+- **Why does `remotion` connect `src/types/scene.ts` to `calculateMetadata.ts`, `remotion`, `types/audio.ts`, `package.json`, `dependencies`, `Remotion Reference: remotion-best-practices/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: remotion-best-practices/remotion-markup/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: skills/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`, `Remotion Reference: skills/remotion-markup/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx`?**
+  _High betweenness centrality (0.015) - this node is a cross-community bridge._
 - **Should `react` be split into smaller, more focused modules?**
-  _Cohesion score 0.14146341463414633 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05501930501930502 - nodes in this community are weakly interconnected._
+- **Should `TestVideoValidator` be split into smaller, more focused modules?**
+  _Cohesion score 0.05712050078247261 - nodes in this community are weakly interconnected._
+- **Should `src/types/scene.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.05115830115830116 - nodes in this community are weakly interconnected._

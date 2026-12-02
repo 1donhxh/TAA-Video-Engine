@@ -46,7 +46,14 @@ export function parseProjectBackup(json: string): StudioProject {
 
 export async function readProjectBackup(file: File): Promise<StudioProject> {
     if (file.size > maxBytes) throw new Error(`Backups are limited to ${backupLimitMB} MB.`);
-    return parseProjectBackup(await file.text());
+    const project = parseProjectBackup(await file.text());
+
+    const { validateImportedMedia } =
+        await import("./validateImportedMedia");
+
+    await validateImportedMedia(project.config);
+
+    return project;
 }
 
 export function downloadProjectBackup(project: StudioProject): void {

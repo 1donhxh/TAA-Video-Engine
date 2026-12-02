@@ -11,12 +11,19 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import type { Plugin } from "vite";
 import { AUDIO } from "../../src/config/audio";
+import {
+    EXPORT_REQUEST_LIMIT_BYTES,
+    EXPORT_REQUEST_LIMIT_MIB,
+} from "../../src/config/exportLimits";
 import { calculateTimeline } from "../../src/engine/calculateTimeline";
 import type { DynamicVideoConfig } from "../../src/types/scene";
 import { validateImportedConfig } from "../src/utils/importProject";
 import { defaultExportPreset, exportIsActive, exportPresetHeader, exportPresets, isExportPreset, productionProfileHeader,
     type ExportPreset, type ExportStatus, type ProductionQualityReport } from "../src/types/exportJob";
 import { ExportVerificationError, probeStudioExport } from "./probeStudioExport";
+import { handleStudioVideoValidation, isVideoValidationActive } from "./studioVideoValidation";
+import { validateStudioVideo, StudioVideoValidationError } from "./validateStudioVideo";
+import { VIDEO_BRIDGE_MS } from "../../src/config/mediaAssets";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const run = promisify(execFile);
@@ -198,6 +205,7 @@ function render(job: Job, directory: string, binaries: string) {
 
 export default function studioExport(): Plugin {
     let current: Job | undefined;
+    let checkingProjectVideos = false;
 
     async function cleanup(job: Job) {
         if (job.directory) {
@@ -336,7 +344,7 @@ export default function studioExport(): Plugin {
         }
         const production = path === "/__taa/export/production";
         if (request.method === "POST" && (path === "/__taa/export" || path === "/__taa/export/jobs" || production)) {
-            if (exportIsActive(current) || current?.downloads) {
+            if (checkingProjectVideos || exportIsActive(current) || current?.downloads || isVideoValidationActive()) {
                 request.resume();
                 fail(response, 409, "Studio already has an active export. Wait for it or cancel it before exporting again.");
                 return;
@@ -356,8 +364,8 @@ export default function studioExport(): Plugin {
             for await (const chunk of request) {
                 const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
                 size += bytes.length;
-                if (size > 64 * 1024 * 1024) {
-                    fail(response, 413, "This project exceeds the 64 MB export limit.");
+                if (size > EXPORT_REQUEST_LIMIT_BYTES) {
+                    fail(response, 413, `This project exceeds the ${EXPORT_REQUEST_LIMIT_MIB} MiB export limit.`);
                     return;
                 }
                 chunks.push(bytes);
@@ -391,11 +399,39 @@ export default function studioExport(): Plugin {
                 }
                 profile = selected.name;
             }
-            if (exportIsActive(current) || current?.downloads) {
+            if (checkingProjectVideos || exportIsActive(current) || current?.downloads || isVideoValidationActive()) {
                 fail(response, 409, "Studio already has an active export.");
                 return;
             }
             const previous = current;
+            if (config.assets?.some((asset) => asset.type === "video")) {
+                checkingProjectVideos = true;
+                const disconnect = new AbortController();
+                const stop = () => disconnect.abort();
+                response.once("close", stop);
+                const signal = AbortSignal.any([disconnect.signal, AbortSignal.timeout(VIDEO_BRIDGE_MS)]);
+                try {
+                    for (const asset of config.assets) {
+                        if (asset.type !== "video") continue;
+                        const payload = asset.src.slice(asset.src.indexOf(",") + 1);
+                        const media = Buffer.from(payload, "base64");
+                        if (media.toString("base64") !== payload) throw new Error("Invalid video encoding.");
+                        const result = await validateStudioVideo(media, asset.mimeType, signal);
+                        if (result.width !== asset.width || result.height !== asset.height ||
+                            Math.abs(result.durationInSeconds - asset.durationInSeconds) > 0.001) {
+                            throw new Error("Video asset metadata differs from decoded media.");
+                        }
+                    }
+                    if (response.destroyed) return;
+                } catch (error) {
+                    if (!response.destroyed) fail(response, error instanceof StudioVideoValidationError ? error.status : 400,
+                        error instanceof Error ? error.message : "Invalid project video.");
+                    return;
+                } finally {
+                    response.removeListener("close", stop);
+                    checkingProjectVideos = false;
+                }
+            }
             const input = production ? { ...config, preserveSceneTiming: true } : { config, preserveSceneTiming: true };
             const job = start(JSON.stringify(input), preset, expected, profile);
             if (previous) {
@@ -428,6 +464,10 @@ export default function studioExport(): Plugin {
             void cancel(job).catch((error: Error) => { job.error = error.message; });
             respond(response, 202, snapshot(job));
         } else if (match[2] === "retry" && request.method === "POST") {
+            if (checkingProjectVideos || isVideoValidationActive()) {
+                fail(response, 409, "Wait for video validation to finish.");
+                return;
+            }
             if (job.state !== "failed" && job.state !== "cancelled") {
                 fail(response, 409, "Only a failed or cancelled export can be retried.");
                 return;
@@ -455,6 +495,19 @@ export default function studioExport(): Plugin {
             });
             server.middlewares.use((request, response, next) => {
                 const path = request.url ?? "";
+                if (path === "/__taa/media/validate-video") {
+                    void handleStudioVideoValidation(
+                        request,
+                        response,
+                        () => Boolean(checkingProjectVideos || exportIsActive(current) || current?.downloads)
+                    ).catch((error: unknown) => {
+                        console.error("[Studio video validation]", error);
+                        if (!response.headersSent && !response.destroyed) {
+                            fail(response, 503, "Video validation is unavailable.");
+                        }
+                    });
+                    return;
+                }
                 if (path !== "/__taa/export" && path !== "/__taa/export/profiles" && path !== "/__taa/export/production" &&
                     !path.startsWith("/__taa/export/jobs")) return next();
                 void handle(request, response, path).catch((error: unknown) => {

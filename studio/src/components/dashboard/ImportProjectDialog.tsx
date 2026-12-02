@@ -174,7 +174,7 @@ export default function ImportProjectDialog({
                         Or drag and drop it here
                     </span>
 
-                    <span>Maximum file size: {restore ? backupLimitMB : 5} MB</span>
+                    <span>Maximum file size: {restore ? backupLimitMB : 128} MiB</span>
                 </button>
 
                 {fileName && (
@@ -186,7 +186,7 @@ export default function ImportProjectDialog({
 
                 {loading && (
                     <p className="dialog-description">
-                        Checking configuration...
+                        Checking configuration and embedded media...
                     </p>
                 )}
 

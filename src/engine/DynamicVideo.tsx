@@ -8,6 +8,7 @@ import { AUDIO } from "../config/audio";
 
 import { SceneRenderer } from "./SceneRenderer";
 import { calculateTimeline } from "./calculateTimeline";
+import { createMediaAssetIndex } from "./resolveMediaAsset";
 
 import { Narration } from "../audio/Narration";
 import { Captions } from "../audio/Captions";
@@ -31,6 +32,11 @@ export const DynamicVideo = memo(function DynamicVideo({
   audioManifest,
 }: DynamicVideoProps) {
   const fps = config.settings.fps;
+
+  const mediaAssets = useMemo(
+    () => createMediaAssetIndex(config.assets),
+    [config.assets]
+  );
 
   const timeline = useMemo(
     () => calculateTimeline(config),
@@ -182,6 +188,7 @@ export const DynamicVideo = memo(function DynamicVideo({
           >
             <SceneRenderer
               scene={scene}
+              mediaAssets={mediaAssets}
               defaultBackground={
                 config.settings.background
               }

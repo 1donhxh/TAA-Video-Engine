@@ -1,0 +1,22 @@
+
+import { createServer } from "vite";
+
+const server = await createServer({
+    configFile: false,
+    optimizeDeps: {
+        noDiscovery: true,
+        include: [],
+    },
+    server: {
+        middlewareMode: true,
+    },
+    appType: "custom",
+});
+
+try {
+    await server.ssrLoadModule(
+        "/tests/video_validation.test.ts"
+    );
+} finally {
+    await server.close();
+}

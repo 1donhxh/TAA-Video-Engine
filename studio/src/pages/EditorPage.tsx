@@ -10,6 +10,7 @@ import DeleteSceneDialog from "../components/layout/DeleteSceneDialog";
 import PreviewWorkspace, { ELEMENT_DRAG_TYPE } from "../components/preview/PreviewWorkspace";
 import ElementLibraryPanel from "../components/layout/ElementLibraryPanel";
 import ElementLayers from "../components/layout/ElementLayers";
+import MediaLibraryPanel from "../components/layout/MediaLibraryPanel";
 import PropertiesInspector from "../components/inspector/PropertiesInspector";
 import ElementInspector from "../components/inspector/ElementInspector";
 import AudioInspector from "../components/inspector/AudioInspector";
@@ -44,6 +45,17 @@ import { elementsByLayer } from "../utils/elementLayers";
 import { translateElements } from "../utils/translateElements";
 import { splitElementClip } from "../utils/splitElementClip";
 import { readElementImage } from "../utils/readElementImage";
+import { readMediaAsset, readVideoAsset } from "../utils/readMediaAsset";
+import { readSvgAsset } from "../utils/readSvgAsset";
+import {
+    getProjectAssets,
+    getProjectAsset,
+    getRemainingAssetBytes,
+    registerProjectAsset,
+    renameProjectAsset,
+    removeProjectAsset,
+} from "../utils/mediaAssets";
+import { MEDIA_ASSET_LIMITS } from "@engine/config/mediaAssets";
 import type { ElementLayerOperation, ElementLibraryId, ElementSelection, SceneElement } from "../types/element";
 
 type ElementTarget = { projectId: string; sceneId: string };
@@ -93,10 +105,16 @@ export default function EditorPage({ studioExport }: { studioExport: ReturnType<
 
     const [showAudio, setShowAudio] = useState(false);
     const [error, setError] = useState("");
-    const [sidebarView, setSidebarView] = useState<"scenes" | "elements" | "layers">("scenes");
+    const [sidebarView, setSidebarView] = useState<"scenes" | "elements" | "layers" | "media">("scenes");
     const [elementSelection, setElementSelection] = useState<(ElementSelection & { additionalIds?: string[] }) | null>(null);
-    const [copiedElement, setCopiedElement] = useState<SceneElement | null>(null);
+    const [copiedElement, setCopiedElement] = useState<{
+        projectId: string;
+        element: SceneElement;
+    } | null>(null);
     const [elementStatus, setElementStatus] = useState("");
+    const [mediaStatus, setMediaStatus] = useState("");
+    const [mediaImporting, setMediaImporting] = useState(false);
+    const mediaImportLock = useRef(false);
     const draggedElement = useRef<{ id: ElementLibraryId; target: ElementTarget } | null>(null);
 
     const [pendingDeleteId, setPendingDeleteId] =
@@ -178,6 +196,135 @@ export default function EditorPage({ studioExport }: { studioExport: ReturnType<
 
 
 
+    const getActiveMediaProject = (targetProjectId: string) => {
+        const state = useProjectStore.getState();
+
+        if (state.activeProjectId !== targetProjectId) {
+            throw new Error("The active project has changed.");
+        }
+
+        const current = state.projects.find(
+            (item) => item.id === targetProjectId
+        );
+
+        if (!current) {
+            throw new Error("Project not found.");
+        }
+
+        return current;
+    };
+
+    const handleMediaImport = async (
+        file: File,
+        targetProjectId: string
+    ) => {
+        if (mediaImportLock.current) return;
+
+        mediaImportLock.current = true;
+        setMediaImporting(true);
+        setMediaStatus("Validating media...");
+
+        try {
+            const current = getActiveMediaProject(targetProjectId);
+
+            if (
+                getProjectAssets(current.config).length >=
+                MEDIA_ASSET_LIMITS.maximumAssets
+            ) {
+                throw new Error("Project asset limit reached.");
+            }
+
+            if (
+                file.size >
+                getRemainingAssetBytes(current.config)
+            ) {
+                throw new Error("Project media storage limit exceeded.");
+            }
+
+            const asset =
+                file.type === "image/svg+xml"
+                    ? await readSvgAsset(file)
+                    : file.type.startsWith("video/") ? await readVideoAsset(file) : await readMediaAsset(file);
+
+            // Re-read the latest project after asynchronous decoding.
+            // Never overwrite edits made while importing.
+            const latest = getActiveMediaProject(targetProjectId);
+
+            const nextConfig = registerProjectAsset(
+                latest.config,
+                asset
+            );
+
+            useProjectStore.getState().updateProjectConfig(
+                targetProjectId,
+                nextConfig
+            );
+
+            setMediaStatus(`Imported ${asset.name}.`);
+        } catch (cause) {
+            setMediaStatus(
+                cause instanceof Error
+                    ? cause.message
+                    : "Media import failed."
+            );
+        } finally {
+            mediaImportLock.current = false;
+            setMediaImporting(false);
+        }
+    };
+
+    const handleMediaRename = (
+        assetId: string,
+        name: string
+    ) => {
+        try {
+            const latest = getActiveMediaProject(project.id);
+
+            const nextConfig = renameProjectAsset(
+                latest.config,
+                assetId,
+                name
+            );
+
+            useProjectStore.getState().updateProjectConfig(
+                project.id,
+                nextConfig
+            );
+
+            setMediaStatus(`Renamed asset to ${name.trim()}.`);
+        } catch (cause) {
+            setMediaStatus(
+                cause instanceof Error
+                    ? cause.message
+                    : "Media rename failed."
+            );
+        }
+    };
+
+    const handleMediaRemove = (assetId: string) => {
+        try {
+            const latest = getActiveMediaProject(project.id);
+
+            const nextConfig = removeProjectAsset(
+                latest.config,
+                assetId
+            );
+
+            useProjectStore.getState().updateProjectConfig(
+                project.id,
+                nextConfig
+            );
+
+            setMediaStatus("Unused asset deleted.");
+        } catch (cause) {
+            setMediaStatus(
+                cause instanceof Error
+                    ? cause.message
+                    : "Media deletion failed."
+            );
+        }
+    };
+
     const scenes: SidebarScene[] =
     config.scenes.map((scene) => ({
         id: scene.id,
@@ -248,14 +395,28 @@ export default function EditorPage({ studioExport }: { studioExport: ReturnType<
     const insertElement = async (
         id: ElementLibraryId,
         target: ElementTarget,
-        options: { image?: File; position?: SceneElement["position"] } = {}
+        options: {
+            image?: File;
+            assetId?: string;
+            position?: SceneElement["position"];
+        } = {}
     ) => {
         try {
             const definition = getElementDefinition(id);
-            if (definition.availability !== "available") {
+            if (definition.availability !== "available" && !(id === "video" && options.assetId)) {
                 throw new Error(`${definition.name} is coming soon.`);
             }
-            const imageSource = options.image ? await readElementImage(options.image) : undefined;
+            if (options.image && options.assetId !== undefined) {
+                throw new Error("Choose only one image source.");
+            }
+
+            if (options.assetId !== undefined && id !== "image" && id !== "video") {
+                throw new Error("Invalid media element type.");
+            }
+
+            const imageSource = options.image
+                ? await readElementImage(options.image)
+                : undefined;
             const state = useProjectStore.getState();
             const latest = state.projects.find((item) => item.id === state.activeProjectId);
             if (!latest || latest.id !== target.projectId) {
@@ -271,10 +432,29 @@ export default function EditorPage({ studioExport }: { studioExport: ReturnType<
             if (currentScene.elements.length >= ELEMENT_CONFIG.maximumElementsPerScene) {
                 throw new Error(`A scene can contain up to ${ELEMENT_CONFIG.maximumElementsPerScene} elements.`);
             }
-            const element = createElement(id, {
+            const asset = options.assetId !== undefined
+                ? getProjectAsset(latest.config, options.assetId)
+                : undefined;
+
+            if (
+                options.assetId !== undefined &&
+                (!asset || (id === "video" ? asset.type !== "video" : asset.type === "video"))
+            ) {
+                throw new Error(
+                    "The selected media asset is unavailable."
+                );
+            }
+
+            const zIndex = getNextElementZIndex(currentScene.elements);
+            const element: SceneElement = asset?.type === "video" ? {
+                id: crypto.randomUUID(), type: "video", assetId: asset.id, name: asset.name,
+                position: options.position ?? ELEMENT_CONFIG.defaultPosition, width: Math.min(asset.width, 480),
+                start: 0, zIndex,
+            } : createElement(id, {
                 imageSource,
+                imageAssetId: asset?.id,
                 position: options.position,
-                zIndex: getNextElementZIndex(currentScene.elements),
+                zIndex,
             });
             state.updateProjectConfig(latest.id, {
                 ...latest.config,
@@ -286,6 +466,12 @@ export default function EditorPage({ studioExport }: { studioExport: ReturnType<
             setError("");
             const count = currentScene.elements.length + 1;
             setElementStatus(`Added ${definition.name} to ${currentScene.name} · ${count} ${count === 1 ? "element" : "elements"}`);
+
+            if (asset) {
+                setMediaStatus(
+                    `Added ${asset.name} to ${currentScene.name}.`
+                );
+            }
             const playback = usePlaybackStore.getState();
             const entry = timeline.find((item) => item.scene.id === currentScene.id);
             // Show the new element past the transparent first frame of its entrance.
@@ -446,6 +632,11 @@ export default function EditorPage({ studioExport }: { studioExport: ReturnType<
     const editElements = (sceneId: string, edit: (elements: SceneElement[]) => SceneElement[]) => {
         const state = useProjectStore.getState();
         if (state.activeProjectId !== project.id || sceneId !== activeSceneId) return;
+
+        const liveSceneId =
+            useSceneStore.getState().getSelectedSceneId(project.id);
+
+        if (liveSceneId !== sceneId) return;
         const latest = state.projects.find((item) => item.id === project.id);
         const scene = latest?.config.scenes.find((item) => item.id === sceneId);
         if (!latest || !scene) return;
@@ -483,8 +674,25 @@ export default function EditorPage({ studioExport }: { studioExport: ReturnType<
 
     const editSelected = (edit: (element: SceneElement) => SceneElement) => {
         if (!selectedElement || !activeSceneId) return;
-        editElements(activeSceneId, (elements) => elements.map((item) =>
-            item.id === selectedElement.id ? edit(item) : item));
+        editElements(activeSceneId, (elements) => {
+            let changed = false;
+
+            const updated = elements.map((item) => {
+                if (item.id !== selectedElement.id) {
+                    return item;
+                }
+
+                const next = edit(item);
+
+                if (next !== item) {
+                    changed = true;
+                }
+
+                return next;
+            });
+
+            return changed ? updated : elements;
+        });
     };
 
     const splitClip = (sceneId: string, elementId: string, globalFrame: number) => {
@@ -543,8 +751,46 @@ export default function EditorPage({ studioExport }: { studioExport: ReturnType<
         });
     };
 
-    const addCopy = (source: SceneElement | null | undefined) => {
+    const addCopy = (
+        source: SceneElement | null | undefined,
+        sourceProjectId: string = project.id
+    ) => {
         if (!source || !activeSceneId) return;
+
+        const state = useProjectStore.getState();
+
+        if (state.activeProjectId !== project.id) return;
+
+        const latest = state.projects.find(
+            (item) => item.id === project.id
+        );
+
+        if (!latest) return;
+
+        if (
+            (source.type === "image" || source.type === "video") &&
+            source.assetId !== undefined
+        ) {
+            if (sourceProjectId !== project.id) {
+                setError(
+                    "Cannot paste project media into another project. Import the image into this project's Media library first."
+                );
+                return;
+            }
+
+            const asset = getProjectAsset(
+                latest.config,
+                source.assetId
+            );
+
+            if (!asset || (source.type === "video" ? asset.type !== "video" : asset.type === "video")) {
+                setError(
+                    "Cannot paste this image because its media asset no longer exists. Import the image again."
+                );
+                return;
+            }
+        }
+
         const copy = { ...cloneElement(source), locked: false };
         let added = false;
         editElements(activeSceneId, (elements) => {
@@ -606,9 +852,39 @@ export default function EditorPage({ studioExport }: { studioExport: ReturnType<
                             <button type="button" aria-pressed={sidebarView === "layers"} onClick={() => setSidebarView("layers")}>
                                 Layers
                             </button>
+                            <button type="button" aria-pressed={sidebarView === "media"} onClick={() => setSidebarView("media")}>
+                                Media
+                            </button>
                         </nav>
                         <div className="editor-sidebar-content">
-                            {sidebarView === "elements" ? (
+                            {sidebarView === "media" ? (
+                                <MediaLibraryPanel
+                                    key={project.id}
+                                    config={config}
+                                    sceneName={selectedScene?.name}
+                                    importing={mediaImporting}
+                                    status={mediaStatus}
+                                    onImport={(file) => {
+                                        void handleMediaImport(file, project.id);
+                                    }}
+                                    onRename={handleMediaRename}
+                                    onRemove={handleMediaRemove}
+                                    onAdd={(assetId) => {
+                                        if (!activeSceneId) return;
+
+                                        const target = {
+                                            projectId: project.id,
+                                            sceneId: activeSceneId,
+                                        };
+
+                                        void insertElement(
+                                            getProjectAsset(config, assetId)?.type === "video" ? "video" : "image",
+                                            target,
+                                            { assetId }
+                                        );
+                                    }}
+                                />
+                            ) : sidebarView === "elements" ? (
                                 <ElementLibraryPanel
                                     sceneName={selectedScene?.name}
                                     status={elementStatus}
@@ -645,8 +921,22 @@ export default function EditorPage({ studioExport }: { studioExport: ReturnType<
                                         editElements(activeSceneId, (elements) => elements.filter((element) => element.id !== selectedElement.id));
                                         setElementSelection(null);
                                     }}
-                                    onCopy={() => setCopiedElement(selectedElement ? structuredClone(selectedElement) : null)}
-                                    onPaste={() => addCopy(copiedElement)}
+                                    onCopy={() => setCopiedElement(
+                                        selectedElement
+                                            ? {
+                                                projectId: project.id,
+                                                element: structuredClone(selectedElement),
+                                            }
+                                            : null
+                                    )}
+                                    onPaste={() => {
+                                        if (!copiedElement) return;
+
+                                        addCopy(
+                                            copiedElement.element,
+                                            copiedElement.projectId
+                                        );
+                                    }}
                                     onToggle={(property) => editSelected((element) => ({ ...element, [property]: !element[property] }))}
                                     onOrder={reorderElement}
                                 />
@@ -724,10 +1014,66 @@ export default function EditorPage({ studioExport }: { studioExport: ReturnType<
                         <ElementInspector
                             key={`${project.id}/${activeSceneId}/${selectedElement.id}`}
                             element={selectedElement}
+                            mediaAssets={getProjectAssets(config)}
+                            fps={config.settings.fps}
                             compositionWidth={config.settings.width}
                             sceneFrames={timeline.find((entry) => entry.scene.id === activeSceneId)?.durationInFrames ?? 1}
                             onChange={(changes) => editSelected((element) => {
                                 if (element.locked || element.type !== selectedElement.type) return element;
+                                if (element.type === "image") {
+                                    const updatesSource = "src" in changes;
+                                    const updatesAsset = "assetId" in changes;
+
+                                    if (updatesSource || updatesAsset) {
+                                        if (updatesSource && updatesAsset) {
+                                            return element;
+                                        }
+
+                                        const state = useProjectStore.getState();
+
+                                        const latest = state.projects.find(
+                                            (item) => item.id === project.id
+                                        );
+
+                                        if (
+                                            !latest ||
+                                            state.activeProjectId !== project.id
+                                        ) {
+                                            return element;
+                                        }
+
+                                        if (element.assetId !== undefined) {
+                                            if (
+                                                updatesSource ||
+                                                !("assetId" in changes) ||
+                                                typeof changes.assetId !== "string"
+                                            ) {
+                                                return element;
+                                            }
+
+                                            const asset = getProjectAsset(
+                                                latest.config,
+                                                changes.assetId
+                                            );
+
+                                            if (!asset || (asset.type !== "image" && asset.type !== "svg")) {
+                                                return element;
+                                            }
+                                        } else {
+                                            if (
+                                                updatesAsset ||
+                                                !("src" in changes) ||
+                                                typeof changes.src !== "string" ||
+                                                !changes.src.trim() ||
+                                                selectedElement.type !== "image" ||
+                                                element.src !== selectedElement.src
+                                            ) {
+                                                return element;
+                                            }
+                                        }
+                                    }
+                                }
+
                                 // The inspector generates variant-specific updates for the element it receives.
                                 return { ...element, ...changes } as SceneElement;
                             })}

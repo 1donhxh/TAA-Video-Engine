@@ -1,7 +1,7 @@
 # The Animated Answer Video Engine and TAA Studio development audit
 
 **Audit date:** 2026-11-25, Jamaica
-**Current development checkpoint (2026-11-27):** Hosted regression automation passed on `feature/taa-studio` through Windows render commit `9f4148f`. Phase 7.9.2 shipped in `482ca2b`. Phase 8.6.5.1 is underway. The first three vector props passed local browser and MP4 checks.
+**Current development checkpoint (2026-12-01):** Batch 7 milestone 8 is in progress on `feature/taa-studio`. See the decoded-frame validation checkpoint at the end of this document. The earlier dated sections preserve the development history.
 
 ## Scope and methodology
 
@@ -795,3 +795,29 @@ pie charts, line charts and progress bars.
 #### Next checkpoint
 
 Batch 7 - Reusable Media Foundations.
+
+### Batch 7 milestone 8 — decoded-frame inspection, 2026-12-01
+
+Branch `feature/taa-studio`, local HEAD and cached tracking ref `a3315f8db7bc16c9d66a20353fb01d9143b97830`. The checkout contains substantial unstaged Batch 7 media work and untracked source and tests. Preserve it, including the owner's editor settings. Exclude the unrelated `src/config.lnk` from staging. This checkpoint is in the working tree.
+
+Step 8.4.5.3.5.2 connects `scripts/pipeline/video_decode_validator.py` to the existing `VideoFrameValidator`. A single restricted decode sends native frame properties to a named showinfo filter with automatic conversion and autoscaling disabled. It checks sequential frame numbers, dimensions, pixel format, sample aspect ratio, integer PTS in the filter time base and final decoded count. Filter reconfiguration, incomplete inspection, non-informational diagnostics and decode errors reject the input. Progress, stderr, threads, frame count and elapsed time are bounded. This is input validation, with outstanding process containment work.
+
+Step 8.4.5.3.5.3 evidence: `python tests/video_decode_acceptance.py` passed 10 checks and rejected the three truncated fixtures. `python tests/video_full_acceptance.py` passed 25 checks. New `tests/test_video_frame_inspection.py` generates tiny H.264 files for a resolution change, unsupported pixel format, non-square pixels and excessive instantaneous FPS. It verifies recovery and uses real FFmpeg filter output for duplicate, backward and nonzero timestamps. Missing diagnostics and count mismatch are observation-channel fault tests. Duplicate/backward timestamps were exercised before muxing, not through HTTP. The Python discovery run passed 291 tests (288 prior plus three new).
+
+Next action: finish hardening before switching `scripts/studio_video_validation.py` from metadata-only to combined validation. In particular, prove cancellation/descendant cleanup on Windows, align the 15-second probe and 60-second decode budgets with Node and browser deadlines, verify both directions of export/validation exclusion, and close outstanding metadata, display matrix, stream duration and cumulative work checks. Exercise real endpoint rejection and recovery before enabling the importer. Remaining milestones 9–14, release gates and V2.0.0 approval are open.
+
+Environment: Windows PowerShell, Node 24, Python 3.14, system FFmpeg/FFprobe on PATH. Existing acceptance scripts read fixtures from `out/video-acceptance` and `out/video-security`; the new frame inspection unittest creates and cleans its own files. Keep Remotion concurrency at one and preserve the documented local render override.
+
+### Batch 7 milestone 8 — live import checkpoint, 2026-12-02
+
+The video validation endpoint now runs metadata and decoded-frame checks. On Windows the Python worker owns its subprocesses through a kill-on-close Job Object. The Windows regression test observed a live FFmpeg process terminate after killing its parent worker. The bridge and browser deadlines allow for the probe, decode and upload budgets. Project JSON and backup imports validate embedded videos, and direct and production export submission revalidate their bytes and declared properties. IndexedDB startup revalidates saved video projects through the local server, so opening them requires the local video validator.
+
+The Media library accepts MP4 and WebM and displays their duration, dimensions and a muted video thumbnail. Chromium verified that a truncated WebM leaves the library empty, a subsequent valid VP8 file imports and displays, and the saved file returns after reloading from IndexedDB. HTTP validation passed 17 checks, including truncated MP4 and WebM. Python discovery passed 292 tests.
+
+The branch remains `feature/taa-studio` at `a3315f8` with the Batch 7 work uncommitted. Next, add muted video elements and source trimming with shared preview and export timing. Follow with backup round-trip and export admission tests for embedded videos and the remaining Batch 7 regression gates. Keep existing raster and SVG coverage and exclude `src/config.lnk`.
+
+Milestone 9 reached a local Git checkpoint. Video layers reference validated assets and expose source trim, width and opacity. The shared timing helper preserves the original source offset across timeline splits. Video layers use Remotion's browser-based component because the Windows off-thread compositor crashed on the first embedded video frame.
+
+Chromium verified placement, muted preview, editing the source start and restoring the edit after reload. The three focused timing tests passed. Both direct and Python production MP4 exports passed decoded-pixel checks before, during and after a trimmed split clip. The production quality report passed. The server logged a stream-close error during teardown after the production download and pixel checks succeeded. The full Studio regression command exited zero with 292 Python tests.
+
+Keep this checkpoint local on `feature/taa-studio`, based on `a3315f8`. Inspect the intended Batch 7 files before staging. Exclude `src/config.lnk` and unrelated local editor changes. Remaining Batch 7 work includes backup and recovery coverage, broader mixed-media acceptance and the final audit.

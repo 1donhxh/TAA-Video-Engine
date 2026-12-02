@@ -5,6 +5,7 @@ import { AbsoluteFill } from "remotion";
 import { BRAND } from "../config/brand";
 import { GridBackground } from "../components/GridBackground";
 import { ElementRenderer } from "./ElementRenderer";
+import type { MediaAssetIndex } from "./resolveMediaAsset";
 
 import type { SceneConfig } from "../types/scene";
 import type { BackgroundConfig } from "../types/engine";
@@ -12,11 +13,13 @@ import type { BackgroundConfig } from "../types/engine";
 type SceneRendererProps = {
   scene: SceneConfig;
   defaultBackground: BackgroundConfig;
+  mediaAssets?: MediaAssetIndex;
 };
 
 export const SceneRenderer = memo(function SceneRenderer({
   scene,
   defaultBackground,
+  mediaAssets,
 }: SceneRendererProps) {
   const background =
     scene.background ?? defaultBackground;
@@ -43,6 +46,7 @@ export const SceneRenderer = memo(function SceneRenderer({
         <ElementRenderer
           key={element.id}
           element={element}
+          mediaAssets={mediaAssets}
         />
       ))}
     </AbsoluteFill>

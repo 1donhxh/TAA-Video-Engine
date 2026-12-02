@@ -23,6 +23,7 @@ export interface ElementCreationOptions
     extends CreateElementOptions {
 
     imageSource?: string;
+    imageAssetId?: string;
 }
 
 // =====================================================
@@ -384,25 +385,42 @@ export function createElement(
         // IMAGE
 
         case "image": {
-            const source =
-                options.imageSource?.trim();
+            const source = options.imageSource?.trim();
+            const assetId = options.imageAssetId?.trim();
 
-            if (!source) {
+            if (source && assetId) {
                 throw new Error(
-                    "An existing image source is required."
+                    "An image cannot contain both source types."
                 );
             }
 
-            return {
+            if (!source && !assetId) {
+                throw new Error(
+                    "An image source or asset reference is required."
+                );
+            }
+
+            const base = {
                 ...createBaseProperties(options, 320),
-
-                type: "image",
-
-                src: source,
-
+                type: "image" as const,
                 opacity: 1,
-
                 rotation: 0,
+            };
+
+            if (assetId) {
+                return {
+                    ...base,
+                    assetId,
+                };
+            }
+
+            if (!source) {
+                throw new Error("Image source is missing.");
+            }
+
+            return {
+                ...base,
+                src: source,
             };
         }
 
@@ -456,6 +474,8 @@ export function getElementLibraryId(
         case "mascot":
             return "mascot";
 
+        case "video":
+            return "video";
         case "image":
             return "image";
 

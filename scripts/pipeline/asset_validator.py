@@ -3,8 +3,16 @@ from pathlib import Path, PureWindowsPath
 from typing import Any
 if __package__:
     from .embedded_media import is_embedded, validate_embedded
+    from .project_media_validator import (
+        validate_project_media,
+        validate_image_reference,
+    )
 else:
     from embedded_media import is_embedded, validate_embedded
+    from project_media_validator import (
+        validate_project_media,
+        validate_image_reference,
+    )
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -91,7 +99,7 @@ def validate_media(source: Any, label: str, kind: str) -> list[str]:
 
 def is_studio_project(config: dict) -> bool:
     music = config["settings"].get("audio", {}).get("music", {})
-    return config.get("preserveSceneTiming") is True or is_embedded(music.get("src")) or any(
+    return bool(config.get("assets")) or config.get("preserveSceneTiming") is True or is_embedded(music.get("src")) or any(
         scene.get("recordedNarration") is not None
         or any(is_embedded(element.get("src")) for element in scene["elements"] if element["type"] == "image")
         or any(is_embedded(effect.get("src")) for effect in scene.get("soundEffects", []))
@@ -101,7 +109,7 @@ def is_studio_project(config: dict) -> bool:
 
 def validate_assets(config: dict) -> list[str]:
 
-    errors: list[str] = []
+    media_assets, errors = validate_project_media(config)
 
     settings = config.get("settings", {})
 
@@ -164,19 +172,42 @@ def validate_assets(config: dict) -> list[str]:
                 if not isinstance(element, dict):
                     continue
 
+                if element.get("type") == "video":
+                    asset_id = element.get("assetId")
+                    asset = media_assets.get(asset_id) if isinstance(asset_id, str) else None
+                    if not asset or asset.get("type") != "video" or "src" in element:
+                        errors.append(f"Scene {scene_id}: Invalid video asset reference.")
+                        continue
+                    duration = asset["durationInSeconds"]
+                    start = element.get("sourceStart", 0)
+                    end = element.get("sourceEnd", duration)
+                    if type(start) not in (int, float) or type(end) not in (int, float) or not 0 <= start < end <= duration:
+                        errors.append(f"Scene {scene_id}: Invalid video source trim.")
+
                 if element.get("type") == "image":
 
                     element_id = element.get(
                         "id", "unknown"
                     )
 
-                    errors.extend(
-                        validate_media(
-                            element.get("src"),
-                            f"Scene {scene_id}, image {element_id}",
-                            "image",
-                        )
+                    label = f"Scene {scene_id}, image {element_id}"
+
+                    reference_errors = validate_image_reference(
+                        element,
+                        media_assets,
+                        label,
                     )
+
+                    errors.extend(reference_errors)
+
+                    if not reference_errors and "assetId" not in element:
+                        errors.extend(
+                            validate_media(
+                                element.get("src"),
+                                label,
+                                "image",
+                            )
+                        )
 
         # Validate sound effects
         effects = scene.get("soundEffects", [])

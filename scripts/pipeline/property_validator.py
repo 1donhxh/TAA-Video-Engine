@@ -401,6 +401,11 @@ def validate_element(
 
     element_type = element.get("type")
 
+    if element_type not in ("image", "video") and "assetId" in element:
+        errors.append(
+            f"{label}: Unsupported media asset reference."
+        )
+
     # Shared properties
     errors.extend(
         validate_number(

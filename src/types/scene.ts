@@ -1,3 +1,4 @@
+import type { MediaAsset } from "./asset";
 
 import type { BackgroundConfig } from "./engine";
 import type { VectorShapeId } from "../config/vectorShapes";
@@ -63,12 +64,20 @@ export type MascotElement = BaseElement &
 
 export type ImageElement = BaseElement & {
   type: "image";
-  src: string;
   height?: number;
   opacity?: number;
   rotation?: number;
   duration?: number;
-};
+} & (
+  | {
+      src: string;
+      assetId?: never;
+    }
+  | {
+      assetId: string;
+      src?: never;
+    }
+);
 
 export type ShapeElement = BaseElement & {
   type: "shape";
@@ -78,6 +87,15 @@ export type ShapeElement = BaseElement & {
   borderRadius?: number;
   rotation?: number;
   duration?: number;
+};
+
+export type VideoElement = BaseElement & {
+  type: "video";
+  assetId: string;
+  sourceStart?: number;
+  sourceEnd?: number;
+  height?: number;
+  opacity?: number;
 };
 
 export type CreditCardElement = BaseElement & {
@@ -185,6 +203,7 @@ export type SceneElement =
   | CounterElement
   | MascotElement
   | ImageElement
+  | VideoElement
   | ShapeElement
   | CreditCardElement
   | BarChartElement
@@ -208,6 +227,7 @@ export type SceneConfig = {
 };
 
 export type DynamicVideoConfig = {
+  assets?: MediaAsset[];
   id: string;
   title: string;
   version: string;

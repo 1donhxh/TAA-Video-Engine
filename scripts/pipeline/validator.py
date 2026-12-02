@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PUBLIC_DIR = ROOT / "public"
 
 VALID_ELEMENT_TYPES = {
+    "video",
     "text",
     "counter",
     "mascot",

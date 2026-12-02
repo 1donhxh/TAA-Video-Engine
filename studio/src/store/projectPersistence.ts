@@ -2,6 +2,18 @@ import { create } from "zustand";
 import { useProjectStore } from "./projectStore";
 import { loadProjectSnapshot, openProjectDatabase, ProjectSaveConflict, saveProjectSnapshot } from "./projectDatabase";
 import { availableProjectCopy } from "../utils/projectBackup";
+import { validateImportedConfig } from "../utils/importProject";
+
+async function loadVerifiedSnapshot(connection: IDBDatabase) {
+    const snapshot = await loadProjectSnapshot(connection);
+    for (const project of snapshot.projects) {
+        if (!project.config.assets?.some((asset) => asset.type === "video")) continue;
+        const { validateImportedMedia } = await import("../utils/validateImportedMedia");
+        validateImportedConfig(project.config);
+        await validateImportedMedia(project.config);
+    }
+    return snapshot;
+}
 
 type SaveStatus = "loading" | "saved" | "pending" | "saving" | "error" | "conflict" | "recovering";
 export const useProjectSaveStatus = create<{ status: SaveStatus; message: string }>(() => ({
@@ -59,7 +71,7 @@ export async function recoverConflictingProjects(): Promise<void> {
     setStatus("recovering");
     const local = useProjectStore.getState().projects;
     try {
-        const latest = await loadProjectSnapshot(database);
+        const latest = await loadVerifiedSnapshot(database);
         const recovered = [...latest.projects];
         for (const project of projectsWithLocalChanges(local)) {
             recovered.push(availableProjectCopy(project, recovered, true));
@@ -88,7 +100,7 @@ export async function startProjectPersistence(): Promise<void> {
     started = true;
     try {
         const connection = await openProjectDatabase();
-        const snapshot = await loadProjectSnapshot(connection);
+        const snapshot = await loadVerifiedSnapshot(connection);
         database = connection;
         revision = snapshot.revision;
         savedProjects = snapshot.projects;

@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { BRAND } from "@engine/config/brand";
 import type { SceneElement } from "@engine/types/scene";
+import type { MediaAsset, RasterMediaAsset, SvgMediaAsset } from "@engine/types/asset";
 import Panel from "../ui/Panel";
 import NumberField from "../ui/NumberField";
 import type { ElementUpdate } from "../../types/element";
@@ -12,6 +13,8 @@ type Props = {
     element: SceneElement;
     sceneFrames: number;
     compositionWidth: number;
+    fps?: number;
+    mediaAssets?: readonly MediaAsset[];
     onChange: (changes: ElementUpdate) => void;
     onBack: () => void;
 };
@@ -20,9 +23,36 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     return <section className="inspector-section"><h3>{title}</h3>{children}</section>;
 }
 
-export default function ElementInspector({ element, sceneFrames, compositionWidth, onChange, onBack }: Props) {
+export default function ElementInspector({
+    element,
+    sceneFrames,
+    compositionWidth,
+    fps = 30,
+    mediaAssets = [],
+    onChange,
+    onBack,
+}: Props) {
     const [imageError, setImageError] = useState("");
     const [loadingImage, setLoadingImage] = useState(false);
+    const imageRequest = useRef(0);
+
+    const directImageSource =
+        element.type === "image" ? element.src : undefined;
+
+    useLayoutEffect(() => {
+        setLoadingImage(false);
+        setImageError("");
+
+        return () => {
+            // Invalidate pending work when the editing context changes.
+            imageRequest.current += 1;
+        };
+    }, [
+        element.id,
+        element.type,
+        element.locked,
+        directImageSource,
+    ]);
     const scale = element.transform?.scale ?? 1;
     const rotation = element.transform?.rotation ?? 0;
     const legacyRotation = "rotation" in element ? element.rotation ?? 0 : 0;
@@ -81,6 +111,19 @@ export default function ElementInspector({ element, sceneFrames, compositionWidt
 
     const details = () => {
         switch (element.type) {
+            case "video": {
+                const asset = mediaAssets.find((item) => item.id === element.assetId);
+                if (asset?.type !== "video") return null;
+                const start = element.sourceStart ?? 0;
+                const end = element.sourceEnd ?? asset.durationInSeconds;
+                return <Section title="Video">
+                    {number("Width (px)", element.width ?? asset.width, 1, 4096, (width) => onChange({ width }))}
+                    {number("Opacity (%)", (element.opacity ?? 1) * 100, 0, 100, (value) => onChange({ opacity: value / 100 }))}
+                    {number("Source start (s)", start, 0, Math.max(0, end - 1 / fps), (sourceStart) => onChange({ sourceStart }), .01)}
+                    {number("Source end (s)", end, Math.min(end, start + 1 / fps), asset.durationInSeconds,
+                        (sourceEnd) => onChange({ sourceEnd }), .01)}
+                </Section>;
+            }
             case "text":
                 return <Section title="Text">
                     <label><span>Content</span><textarea value={element.text}
@@ -103,29 +146,136 @@ export default function ElementInspector({ element, sceneFrames, compositionWidt
                     {color("Fill", element.color ?? BRAND.colors.yellow, (value) => onChange({ color: value }))}
                     {timing(element.duration ?? 20)}
                 </Section>;
-            case "image":
+            case "image": {
+                const reusable = element.assetId !== undefined;
+
+                const images = mediaAssets.filter(
+                    (asset): asset is RasterMediaAsset | SvgMediaAsset =>
+                        asset.type === "image" || asset.type === "svg"
+                );
+
+                const currentAsset = images.find(
+                    (asset) => asset.id === element.assetId
+                );
+
                 return <Section title="Image">
-                    <label><span>Replace image</span><input type="file" accept="image/png,image/jpeg,image/webp" disabled={loadingImage}
-                        onChange={async (event) => {
-                            const file = event.currentTarget.files?.[0];
-                            event.currentTarget.value = "";
-                            if (!file) return;
-                            setImageError("");
-                            setLoadingImage(true);
-                            try {
-                                onChange({ src: await readElementImage(file) });
-                            } catch (error) {
-                                setImageError(error instanceof Error ? error.message : "Unable to load the image.");
-                            } finally {
-                                setLoadingImage(false);
-                            }
-                        }} /></label>
-                    {imageError && <p role="alert" className="number-field-error">{imageError}</p>}
+                    <label>
+                        <span>Source type</span>
+                        <span>
+                            {reusable ? (currentAsset?.type === "svg" ? "Project SVG" : "Project media") : "Direct image"}
+                        </span>
+                    </label>
+
+                    {reusable ? (
+                        <>
+                            <label>
+                                <span>Replace media</span>
+                                <select
+                                    value={element.assetId}
+                                    disabled={element.locked}
+                                    onChange={(event) => {
+                                        const asset = images.find(
+                                            (item) => item.id === event.target.value
+                                        );
+
+                                        if (
+                                            !element.locked &&
+                                            asset &&
+                                            asset.id !== element.assetId
+                                        ) {
+                                            onChange({ assetId: asset.id });
+                                        }
+                                    }}
+                                >
+                                    {!currentAsset && (
+                                        <option value={element.assetId} disabled>
+                                            Missing media asset
+                                        </option>
+                                    )}
+
+                                    {images.map((asset) => (
+                                        <option key={asset.id} value={asset.id}>
+                                            {asset.name}{asset.type === "svg" ? " (SVG)" : ""}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+
+                            {currentAsset ? (
+                                <p>
+                                    {currentAsset.width} x {currentAsset.height} px.
+                                    Replacing media affects only this element.
+                                </p>
+                            ) : (
+                                <p role="alert" className="number-field-error">
+                                    Referenced media asset is missing.
+                                </p>
+                            )}
+                        </>
+                    ) : (
+                        <label>
+                            <span>Replace image</span>
+                            <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                disabled={element.locked}
+                                onChange={async (event) => {
+                                    const file = event.currentTarget.files?.[0];
+                                    event.currentTarget.value = "";
+
+                                    if (!file || element.locked) return;
+
+                                    const request = ++imageRequest.current;
+
+                                    setImageError("");
+                                    setLoadingImage(true);
+
+                                    try {
+                                        const src = await readElementImage(file);
+
+                                        if (request !== imageRequest.current) {
+                                            return;
+                                        }
+
+                                        onChange({ src });
+                                    } catch (error) {
+                                        if (request !== imageRequest.current) {
+                                            return;
+                                        }
+
+                                        setImageError(
+                                            error instanceof Error
+                                                ? error.message
+                                                : "Unable to load the image."
+                                        );
+                                    } finally {
+                                        if (request === imageRequest.current) {
+                                            setLoadingImage(false);
+                                        }
+                                    }
+                                }}
+                            />
+                        </label>
+                    )}
+
+                    {loadingImage && (
+                        <p role="status">
+                            Validating replacement image...
+                        </p>
+                    )}
+
+                    {imageError && (
+                        <p role="alert" className="number-field-error">
+                            {imageError}
+                        </p>
+                    )}
+
                     {width(300)}
                     {number("Height (px, 0 = auto)", element.height ?? 0, 0, 4096, (height) => onChange({ height: height || undefined }))}
                     {number("Opacity (%)", (element.opacity ?? 1) * 100, 0, 100, (opacity) => onChange({ opacity: opacity / 100 }))}
                     {timing(element.duration ?? 20)}
                 </Section>;
+            }
             case "counter":
                 return <Section title="Counter">
                     {number("From", element.from ?? 0, -1e9, 1e9, (from) => onChange({ from }), 0.01)}

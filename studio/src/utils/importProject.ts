@@ -1,5 +1,9 @@
 import type { DynamicVideoConfig } from "@engine/types/scene";
 import type { StudioProject } from "../types/project";
+import {
+    validateProjectMedia,
+    validateImageReference,
+} from "./validateProjectMedia";
 
 export function isObject(
     value: unknown
@@ -26,7 +30,10 @@ function isPositiveInteger(value: unknown): value is number {
     );
 }
 
+import { getVideoClipTiming } from "../../../src/engine/videoClipTiming";
+
 const supportedElements = new Set([
+    "video",
     "text",
     "counter",
     "mascot",
@@ -259,6 +266,8 @@ export function validateImportedConfig(
         );
     }
 
+    const mediaAssets = validateProjectMedia(data.assets);
+
     const sceneIds = new Set<string>();
 
     for (const scene of data.scenes) {
@@ -436,14 +445,16 @@ export function validateImportedConfig(
                 throw new Error("Invalid counter value.");
             }
 
-            if (
-                element.type === "image" &&
-                (
-                    typeof element.src !== "string" ||
-                    !element.src.trim()
-                )
-            ) {
-                throw new Error("Image source is missing.");
+            if (element.type === "image") {
+                validateImageReference(element, mediaAssets);
+            } else if (element.type === "video") {
+                const asset = typeof element.assetId === "string" ? mediaAssets.get(element.assetId) : undefined;
+                if (asset?.type !== "video" || "src" in element) throw new Error("Invalid video asset reference.");
+                getVideoClipTiming(element, asset.durationInSeconds, Number(data.settings.fps), 1);
+            } else if ("assetId" in element) {
+                throw new Error(
+                    `Unsupported media reference for ${element.id}.`
+                );
             }
         }
     }
@@ -488,11 +499,18 @@ export async function importProjectFromFile(
         throw new Error("Please select a JSON file.");
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-        throw new Error("JSON file exceeds the 5 MB limit.");
+    if (file.size > 128 * 1024 * 1024) {
+        throw new Error("JSON file exceeds the 128 MiB limit.");
     }
 
     const content = await file.text();
 
-    return importProjectFromJson(content);
+    const project = importProjectFromJson(content);
+
+    const { validateImportedMedia } =
+        await import("./validateImportedMedia");
+
+    await validateImportedMedia(project.config);
+
+    return project;
 }

@@ -1,6 +1,9 @@
 
 import {
   Img,
+  Html5Video,
+  Sequence,
+  useVideoConfig,
   staticFile,
   useCurrentFrame,
 } from "remotion";
@@ -19,20 +22,40 @@ import { AnimatedLineChart } from "../components/AnimatedLineChart";
 import { AnimatedProgressBar } from "../components/AnimatedProgressBar";
 
 import type { SceneElement } from "../types/scene";
+import { resolveImageSource, resolveVisualAsset } from "./resolveMediaAsset";
+import type { MediaAssetIndex } from "./resolveMediaAsset";
+import { getVideoClipTiming } from "./videoClipTiming";
 
 type ElementRendererProps = {
   element: SceneElement;
+  mediaAssets?: MediaAssetIndex;
 };
 
 export const ElementRenderer: React.FC<
   ElementRendererProps
-> = ({ element }) => {
+> = ({ element, mediaAssets }) => {
   const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
   const clipStart = element.start ?? 0;
   const start = clipStart - (element.animationOffset ?? 0);
 
   const renderElement = () => {
     switch (element.type) {
+      case "video": {
+        const asset = mediaAssets?.get(element.assetId);
+        if (asset?.type !== "video") throw new Error("Referenced video asset is unavailable.");
+        const clipFrames = Math.min(element.end ?? durationInFrames, durationInFrames) - clipStart;
+        if (clipFrames <= 0) return null;
+        const timing = getVideoClipTiming(element, asset.durationInSeconds, fps, clipFrames);
+        if (timing.durationInFrames === 0) return null;
+        return (
+          <Sequence from={clipStart} durationInFrames={timing.durationInFrames} layout="none">
+            <Html5Video src={asset.src} muted trimBefore={timing.trimBefore} trimAfter={timing.trimAfter}
+              style={{ width: element.width ?? asset.width, height: element.height ?? "auto",
+                objectFit: "contain", opacity: element.opacity ?? 1, display: "block" }} />
+          </Sequence>
+        );
+      }
       case "text":
         return (
           <AnimatedText
@@ -75,17 +98,38 @@ export const ElementRenderer: React.FC<
           />
         );
 
-      case "image":
+      case "image": {
+        const source = resolveImageSource(
+          element,
+          mediaAssets
+        );
+
+        const asset = element.assetId !== undefined
+          ? resolveVisualAsset(
+              element.assetId,
+              mediaAssets
+            )
+          : undefined;
+
+        const isSvg = asset?.type === "svg";
+        const width = element.width ?? 300;
+
+        const height =
+          element.height ??
+          (isSvg
+            ? width * asset.height / asset.width
+            : "auto");
+
         return (
           <Img
             src={
-              /^(https?:\/\/|data:image\/(png|jpeg|webp);base64,)/i.test(element.src)
-                ? element.src
-                : staticFile(element.src)
+              (isSvg || /^(https?:\/\/|data:image\/(png|jpeg|webp);base64,)/i.test(source))
+                ? source
+                : staticFile(source)
             }
             style={{
-              width: element.width ?? 300,
-              height: element.height ?? "auto",
+              width,
+              height,
               objectFit: "contain",
               opacity:
                 fadeIn(
@@ -97,6 +141,8 @@ export const ElementRenderer: React.FC<
             }}
           />
         );
+
+      }
 
       case "shape":
         if (isVectorShape(element.shape)) {
