@@ -870,6 +870,12 @@ Studio checks the selected FFmpeg and FFprobe executables before starting a rend
 
 The static Studio build has no local renderer.
 
+### Reusable project media
+
+Use **Media → Import Media** to add PNG, JPEG, WebP, SVG, MP4 or WebM to the current project. Select **Add to scene** to reuse an asset without storing the file again for each clip. Video layers play muted. Use the inspector's source start and end fields to trim footage in seconds.
+
+Video validation runs through the local Studio server and requires FFmpeg and FFprobe on PATH. Studio accepts H.264 in MP4 and VP8 or VP9 in WebM, with 8-bit YUV 4:2:0 and square pixels. Video files are limited to 20 MiB and 60 seconds. The project media library holds up to 100 assets and 30 MiB in total. Backups include the media bytes and clip references. Reopening a saved video project or importing its backup requires the local validation server.
+
 ### Studio regression checks
 
 From the repository root, use Node.js 24, Python, FFmpeg with the `libx264` and AAC encoders, and FFprobe on PATH. The integrity test creates and removes its own temporary MP4. Set `TAA_REMOTION_BINARIES_DIR` if you want to use a compatible media-tool directory.

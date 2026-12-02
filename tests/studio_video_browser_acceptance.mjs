@@ -95,6 +95,95 @@ try {
     });
     assert.deepEqual(reopened, ["test.webm", "video/webm", 320, 240, 0.5]);
     console.log("PASS: Media library rejected truncated video, imported and displayed the next video, and restored it from IndexedDB.");
+    const backupResult = await page.evaluate(async () => {
+        const { useProjectStore } = await import("/src/store/projectStore.ts");
+        const { downloadProjectBackup, readProjectBackup, availableProjectCopy } =
+            await import("/src/utils/projectBackup.ts");
+        const project = useProjectStore.getState().projects.find((item) => item.name === "Video acceptance");
+        const createUrl = URL.createObjectURL;
+        const click = HTMLAnchorElement.prototype.click;
+        let backup;
+        try {
+            URL.createObjectURL = (blob) => {
+                backup = blob;
+                return createUrl.call(URL, blob);
+            };
+            HTMLAnchorElement.prototype.click = () => {};
+            downloadProjectBackup(project);
+        } finally {
+            URL.createObjectURL = createUrl;
+            HTMLAnchorElement.prototype.click = click;
+        }
+        const restored = await readProjectBackup(new File([backup], "video.taa-backup.json"));
+        const altered = JSON.parse(await backup.text());
+        altered.project.config.assets[0].width += 2;
+        let rejected = false;
+        try {
+            await readProjectBackup(new File([JSON.stringify(altered)], "altered.taa-backup.json"));
+        } catch (error) {
+            if (!/declared video properties/i.test(error.message)) throw error;
+            rejected = true;
+        }
+        const recovered = availableProjectCopy(restored, [project], true);
+        const asset = recovered.config.assets[0];
+        const clip = recovered.config.scenes[0].elements[0];
+        return [rejected, recovered.id !== project.id, clip.assetId === asset.id, clip.sourceStart,
+            asset.src === project.config.assets[0].src];
+    });
+    assert.deepEqual(backupResult, [true, true, true, 0.5, true]);
+    console.log("PASS: Backup and recovery copy preserve embedded video bytes, the asset reference and the clip trim.");
+
+    const second = await browser.newPage({
+        context: () => null, logLevel: "error", indent: false, pageIndex: 1, onBrowserLog: null, onLog: () => {},
+    });
+    await second.goto({ url: server.resolvedUrls.local[0], timeout: 30_000 });
+    async function saveTrim(tab, trim) {
+        return tab.evaluate(async (sourceStart) => {
+            const { useProjectStore } = await import("/src/store/projectStore.ts");
+            const { saveProjects, useProjectSaveStatus } = await import("/src/store/projectPersistence.ts");
+            for (let i = 0; i < 300 && useProjectSaveStatus.getState().status !== "saved"; i++) {
+                await new Promise((resolve) => setTimeout(resolve, 50));
+            }
+            const store = useProjectStore.getState();
+            const project = store.projects.find((item) => item.name === "Video acceptance");
+            if (!project) throw Error("The tab did not load the saved video project.");
+            store.updateProjectConfig(project.id, {
+                ...project.config,
+                scenes: project.config.scenes.map((scene) => ({
+                    ...scene,
+                    elements: scene.elements.map((clip) => clip.type === "video" ? { ...clip, sourceStart } : clip),
+                })),
+            });
+            await saveProjects();
+            return useProjectSaveStatus.getState().status;
+        }, trim);
+    }
+    assert.equal(await saveTrim(second, 0.75), "saved");
+    assert.equal(await saveTrim(page, 1), "conflict");
+    const durable = await page.evaluate(async () => {
+        const { recoverConflictingProjects, useProjectSaveStatus } = await import("/src/store/projectPersistence.ts");
+        const { loadProjectSnapshot, openProjectDatabase } = await import("/src/store/projectDatabase.ts");
+        await recoverConflictingProjects();
+        if (useProjectSaveStatus.getState().status !== "saved") {
+            throw Error(useProjectSaveStatus.getState().message);
+        }
+        const database = await openProjectDatabase();
+        try {
+            const { projects } = await loadProjectSnapshot(database);
+            return projects.map(({ id, config }) => {
+                const asset = config.assets[0];
+                const clip = config.scenes[0].elements[0];
+                return { id, sourceStart: clip.sourceStart, referenceMatches: clip.assetId === asset.id, src: asset.src };
+            }).sort((left, right) => left.sourceStart - right.sourceStart);
+        } finally {
+            database.close();
+        }
+    });
+    assert.deepEqual(durable.map(({ sourceStart, referenceMatches }) => [sourceStart, referenceMatches]),
+        [[0.75, true], [1, true]]);
+    assert.notEqual(durable[0].id, durable[1].id);
+    assert.equal(durable[0].src, durable[1].src);
+    console.log("PASS: Two-tab conflict recovery saved both video trims and preserved their asset bytes and references.");
 } finally {
     try { await browser?.close({ silent: true }); }
     finally { await server.close(); }
