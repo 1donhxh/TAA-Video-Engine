@@ -828,6 +828,12 @@ The reusable-video acceptance fixture now includes raster and SVG assets alongsi
 
 ### Batch 7 local acceptance audit
 
+Windows source packaging is available through `scripts/package-studio.ps1`. The script generated a ZIP and SHA-256 checksum for `fa9a72b`. Checksum and archive inspection passed. README documents extraction, startup and rollback. The ZIP is an installable source snapshot that uses the local Node, Python and media toolchain. Hosted verification and release approval remain pending.
+
+Windows release-candidate preparation: `git archive` successfully exported committed source at `fa9a72b` into an isolated directory. The offline clean install stopped with `ENOTCACHED` for `zustand@5.1.0`. Resume the isolated-checkout smoke with registry access using `npm.cmd ci`, install `requirements.txt`, then run the Studio smoke and render acceptance checks with the documented Windows media tools. Keep the checkpoint commits local until a push is authorized.
+
+Follow-up: registry-backed `npm.cmd ci` and installation of `requirements.txt` in a fresh Python environment succeeded. Chrome launch failed in the managed temporary path. A fresh archive under the project's ignored output directory passed the browser smoke on retry with the existing Chrome binary. The same source copy passed one mixed-media direct export using the local media-tool override and concurrency one. Fixture generation, export and decoded output verification took 71.2 seconds for a four-second, 360 × 640, 24 fps H.264/AAC fixture. This measures a single small fixture, including startup and verification. Distribution packaging, hosted verification and longer-production benchmarks remain open.
+
 The final local regression command `npm.cmd run studio:regression` exited zero. The media asset and video validation Node suites also passed. The browser acceptance test covers backup import, declared-dimension mismatch rejection and durable two-tab recovery. README documents supported media, limits and the local-server requirement. Graphify was refreshed.
 
 The acceptance and documentation checkpoint is ready for a local commit on top of `2a30bca`. Scope the commit to README, the roadmap, the Graphify outputs and the two updated video acceptance tests. The larger release audit still needs hosted verification for this batch, a Windows release-candidate smoke test and target-laptop performance measurements. The Studio build retains its bundle-size warning.
