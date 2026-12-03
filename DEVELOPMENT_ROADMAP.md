@@ -828,6 +828,8 @@ The reusable-video acceptance fixture now includes raster and SVG assets alongsi
 
 ### Batch 7 local acceptance audit
 
+The owner confirmed publication of [TAA Studio 2.0.0](https://github.com/1donhxh/TAA-Video-Engine/releases/tag/v2.0.0). The release commit is `3beaba9ba412ce3a9617f0286b0f784503a38a80`, with a hosted green check reported by the owner. The Windows source package is `taa-studio-3beaba9ba412.zip`, accompanied by `taa-studio-3beaba9ba412.zip.sha256`.
+
 Hosted release-candidate verification passed for `7e4acb37c458f1987f9a52ae871d034662504ff3` on `feature/taa-studio`. The owner confirmed [Studio regression #11](https://github.com/1donhxh/TAA-Video-Engine/actions/runs/47014071862) completed successfully. The Windows source ZIP and SHA-256 checksum were verified locally against that same commit. Final release approval remains pending.
 
 Windows source packaging is available through `scripts/package-studio.ps1`. The script generated a ZIP and SHA-256 checksum for `fa9a72b`. Checksum and archive inspection passed. README documents extraction, startup and rollback. The ZIP is an installable source snapshot that uses the local Node, Python and media toolchain. Hosted verification and release approval remain pending.
